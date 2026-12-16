@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Send Seven Realms</title><meta name="description" content="Send the Seven Realms games to a friend.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#1a1d45"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="manifest" href="app.webmanifest">
+<style>
+@font-face{font-family:Marcellus;src:url(marcellus-400.woff2)}@font-face{font-family:Atkinson;src:url(atkinson-hyperlegible-400.woff2);font-weight:400}@font-face{font-family:Atkinson;src:url(atkinson-hyperlegible-700.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0}html{height:100%;background:linear-gradient(#131a45,#3a3478 60%,#7d4f8c) fixed}
+body{min-height:100%;max-width:460px;margin:auto;padding:max(18px,env(safe-area-inset-top)) 18px 28px;color:#fff6e2;font:400 18px/1.4 Atkinson,sans-serif;display:flex;flex-direction:column;justify-content:center;gap:14px}
+h1{font:400 31px/1.1 Marcellus,serif;text-align:center;color:#ffe9b5}img{display:block;width:100%;max-width:min(100%,46vh);height:auto;margin:auto;border-radius:26px;box-shadow:0 12px 30px #0008}
+button{appearance:none;width:100%;min-height:60px;border-radius:18px;font:700 20px Atkinson,sans-serif;cursor:pointer;padding:10px 16px;border:2px solid #e6bd62;background:#15213f;color:#fff6e2}
+button.big{min-height:76px;font-size:27px;border:0;border-bottom:6px solid #9a6a22;background:linear-gradient(#ffdf8c,#e7b349);color:#2b1d08}button:active{transform:translateY(2px)}button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+p{text-align:center;min-height:50px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}[hidden]{display:none!important}
+</style></head><body>
+<h1>Send Seven Realms to a friend</h1>
+<img src="../tile-600.jpg" width="600" height="600" alt="Three floating islands in an evening sky. Seven Realms. Play free">
+<button class="big" id="send">Send</button>
+<div class="two"><button id="pic">Just the picture</button><button id="mail">Tile for an email</button></div>
+<p id="say" role="status">Tap Send, then pick WhatsApp or anyone you like. They tap the picture to play.</p>
+<script>
+const LINK='https://sevenrealmsgames.github.io/play/',WORDS='Come and play Seven Realms! Tap to choose a game:',$=i=>document.getElementById(i),say=t=>$('say').textContent=t;
+let file=null;fetch('../seven-realms.jpg').then(r=>r.blob()).then(b=>{file=new File([b],'Seven Realms.jpg',{type:'image/jpeg'});if(!(navigator.canShare&&navigator.canShare({files:[file]})))$('pic').textContent='Save the picture'}).catch(()=>{});
+const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();return k}};
+const quiet=e=>e&&e.name==='AbortError';
+$('send').onclick=async()=>{if(navigator.share)try{await navigator.share({title:'Seven Realms',text:WORDS,url:LINK});return say('Sent. Send it to someone else?')}catch(e){if(quiet(e))return say('Nothing was sent.')}
+ say(await copy(WORDS+' '+LINK)?'Copied. Paste it into WhatsApp or any message. The picture appears by itself.':'Copy this link: '+LINK)};
+$('pic').onclick=async()=>{if(!file)return say('The picture is still loading. Try again in a moment.');if(navigator.canShare&&navigator.canShare({files:[file]}))try{await navigator.share({files:[file],text:WORDS+' '+LINK});return say('Sent. Send it to someone else?')}catch(e){if(quiet(e))return say('Nothing was sent.')}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();say('The picture is saved. Add it to your message, and put the link with it.')};
+$('mail').onclick=async()=>{const html=`<a href="${LINK}"><img src="${LINK}tile-600.jpg" width="320" height="320" alt="Seven Realms. Play free" style="border-radius:18px;border:0"></a>`;
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([WORDS+' '+LINK],{type:'text/plain'})})]);say('The tile is copied. Open your email, press and hold where you write, and choose Paste.')}
+ catch(e){say(await copy(WORDS+' '+LINK)?'This device can only copy the link. It is copied, so paste it into your email.':'Copy this link: '+LINK)}};
+</script></body></html>
