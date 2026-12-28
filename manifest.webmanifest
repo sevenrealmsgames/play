@@ -1,0 +1,32 @@
+{
+ "id": "./",
+ "name": "Seven Realms",
+ "short_name": "Seven Realms",
+ "description": "Original games: Treasures of the Nile, Drums of the Red Crag, Stars of the Homestead, Hearts of the Fifty-Two, Ultimate Football Flow Awakening and FA 27, with 11 mini games.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#10131f",
+ "theme_color": "#10131f",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+/* Shared look: black and white manga ink (Team Nana's colours). Only Flows and rarities bring colour. */
+:root{color-scheme:dark;--ink:#120a1c;--paper:#fff;--grey:#d9d6e2;--night:#0a0818;--sky:#241b4a;--sun:#ffe14a;--a:#1ea8ff;--b:#ff2fb0;
+ --title:'Dela Gothic One','Arial Black',system-ui,sans-serif;--body:'M PLUS Rounded 1c',ui-rounded,system-ui,-apple-system,sans-serif;
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;background:var(--night);color:var(--paper);font:500 16px/1.4 var(--body);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud,#ui{position:fixed;inset:0;pointer-events:none}#ui{z-index:2}#hud>*,#ui>*{pointer-events:auto}
+#boot{position:fixed;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font:400 28px/1.2 var(--title);z-index:5}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+h1,h2,h3{font-family:var(--title);font-weight:400;line-height:1.05;margin:0}
+/* the main button: a paper slab with an ink edge */
+.btn{min-height:52px;padding:10px 20px;border:3px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:400 18px/1.1 var(--title);box-shadow:0 5px 0 var(--ink);transform:skewX(-5deg)}
+.btn>*{display:inline-block;transform:skewX(5deg)}.btn:active{translate:0 4px;box-shadow:0 1px 0 var(--ink)}.btn.dark{background:var(--ink);color:var(--paper);border-color:var(--paper);box-shadow:0 5px 0 #0008}
+.btn.hot{background:var(--sun)}.btn:disabled{opacity:.45}:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+/* lettering that sits on the 3D picture */
+.shout{font:400 44px/1 var(--title);color:var(--paper);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-align:center}
+.hint{font:800 18px/1.25 var(--body);color:var(--paper);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

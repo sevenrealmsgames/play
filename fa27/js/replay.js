@@ -1,0 +1,22 @@
+/* Remembers the last ten seconds of everything on the pitch, and shows a goal again from other cameras, slowly. */
+(function (root) {
+'use strict';
+const FA = root.FA = root.FA || {}, { min, max, abs, sin, cos, PI, sign, hypot } = Math, { ease, clamp, lerp } = FA.camera, RATE = 30, KEEP = 300, ONE = FA.anim.SIZE + 4;
+class Tape {
+  constructor(n) { this.n = n; this.size = n * ONE + 8; this.d = Array.from({ length: KEEP }, () => new Float32Array(this.size)); this.t = new Float64Array(KEEP); this.head = 0; this.count = 0; this.acc = 0; this.clock = 0; }
+  /** bodies = FA.people players, ball = its mesh */
+  write(dt, bodies, ball) { this.clock += dt; this.acc += dt; if (this.acc < 1 / RATE - .002) return; this.acc = 0; const d = this.d[this.head]; for (let i = 0; i < this.n; i++) { const b = bodies[i], o = i * ONE, r = b.root; d[o] = r.position.x; d[o + 1] = r.position.y; d[o + 2] = r.position.z; d[o + 3] = r.visible ? r.rotation.y : 99; d.set(b.pose, o + 4); } const o = this.n * ONE; d[o] = ball.position.x; d[o + 1] = ball.position.y; d[o + 2] = ball.position.z; d[o + 3] = ball.quaternion.x; d[o + 4] = ball.quaternion.y; d[o + 5] = ball.quaternion.z; d[o + 6] = ball.quaternion.w; this.t[this.head] = this.clock; this.head = (this.head + 1) % KEEP; this.count = min(KEEP, this.count + 1); }
+  at(t) { let a = -1, b = -1; for (let i = 0; i < this.count; i++) { const k = (this.head - 1 - i + KEEP * 2) % KEEP; if (this.t[k] <= t) { a = k; break; } b = k; } if (a < 0) a = b; if (b < 0) b = a; const w = this.t[b] - this.t[a]; return [a, b, w > 0 ? clamp((t - this.t[a]) / w, 0, 1) : 0]; }
+  show(t, bodies, ball) { const [a, b, k] = this.at(t); if (a < 0) return; const A = this.d[a], B = this.d[b]; for (let i = 0; i < this.n; i++) { const p = bodies[i], o = i * ONE, r = p.root; r.visible = A[o + 3] < 90; if (!r.visible) continue; let f = B[o + 3] - A[o + 3]; if (f > PI) f -= 2 * PI; if (f < -PI) f += 2 * PI; if (abs(f) > 80) f = 0; r.position.set(lerp(A[o], B[o], k), lerp(A[o + 1], B[o + 1], k), lerp(A[o + 2], B[o + 2], k)); r.rotation.y = A[o + 3] + f * k; this.pa = this.pa || new Float32Array(FA.anim.SIZE); FA.anim.mix(p.pose, A.subarray(o + 4, o + ONE), B.subarray(o + 4, o + ONE), k); p.write(); }
+    const o = this.n * ONE; ball.position.set(lerp(A[o], B[o], k), lerp(A[o + 1], B[o + 1], k), lerp(A[o + 2], B[o + 2], k)); ball.quaternion.set(A[o + 3], A[o + 4], A[o + 5], A[o + 6]); }
+  clear() { this.count = 0; this.head = 0; } }
+/** the cameras of a goal replay. g = { t: when it went in, kick: when it was struck, kx, kz, gx: the goal line, z: where it crossed, dir } */
+const SHOTS = { low: (g, b, q) => ({ px: lerp(g.kx, g.gx, .45), py: 1.7, pz: clamp(max(g.kz, b.z) + 13, 6, 38), tx: b.x + g.dir * 1.5, ty: clamp(b.y * .55, 1, 3.2), tz: b.z, fov: 27 }),
+  net: (g, b, q) => ({ px: g.gx + g.dir * 5.6, py: 2.9, pz: g.z * .35 + (g.z > 0 ? -2.2 : 2.2), tx: lerp(b.x, g.gx - g.dir * 12, .25), ty: max(.9, b.y * .8), tz: lerp(b.z, 0, .15), fov: 44 }),
+  chase: (g, b, q) => { const d = hypot(g.gx - g.kx, g.z - g.kz) || 1, ux = (g.gx - g.kx) / d, uz = (g.z - g.kz) / d; return { px: g.kx - ux * 9 - uz * 1.6, py: 3.1, pz: g.kz - uz * 9 + ux * 1.6, tx: lerp(b.x, g.gx, .4), ty: max(1, b.y * .75), tz: lerp(b.z, g.z, .4), fov: 34 }; },
+  high: (g, b, q) => ({ px: g.gx - g.dir * 16, py: 17, pz: 25, tx: lerp(b.x, g.gx, .5), ty: .8, tz: b.z * .6, fov: 30 }) };
+class Goal {
+  constructor(tape, g) { this.tape = tape; this.g = g; const from = max(g.t - 3.4, g.kick - 1.5, tape.t[(tape.head - tape.count + KEEP) % KEEP] + .1); this.list = [{ cam: hypot(g.gx - g.kx, g.kz) < 9 || (g.n || 0) % 2 ? 'low' : 'chase', from, to: g.t + .75, rate: .72 }, { cam: 'net', from: max(from, g.kick - .5), to: g.t + .95, rate: .42 }]; this.i = 0; this.now = this.list[0].from; this.cut = true; this.over = false; }
+  step(dt, bodies, ball, director) { const s = this.list[this.i]; this.now += dt * s.rate; if (this.now > s.to) { this.i++; if (this.i >= this.list.length) { this.over = true; return; } this.now = this.list[this.i].from; this.cut = true; return this.step(0, bodies, ball, director); } this.tape.show(this.now, bodies, ball); director.set(SHOTS[s.cam](this.g, ball.position, (this.now - s.from) / (s.to - s.from)), 6); director.want.roll = 0; if (this.cut) { this.cut = false; director.cut(); } } }
+FA.replay = { Tape, Goal, SHOTS };
+})(typeof window !== 'undefined' ? window : globalThis);

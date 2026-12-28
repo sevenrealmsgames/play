@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ultimate Football Flow Awakening</title>
+<meta name="claude:search" content="An anime-style 3D football game played on Space Time, a pitch on the moon. Collect 16 aliens and 16 human footballers, awaken glowing Flow powers, and beat stretchy robot and alien goalies in penalty shootouts or a quick full-field match. Slot machines, daily quests and a collection to fill. Soccer, football, arcade, gacha-style with no real money.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0a0818">
+<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="c" aria-label="Ultimate Football Flow Awakening"></canvas><div id="hud"></div><div id="ui"></div><div id="boot">Ultimate Football Flow Awakening</div>
+<script src="js/three.bundle.js"></script>
+<script src="js/data.js"></script><script src="js/humans.js"></script><script src="js/mine.js"></script><script src="js/rules.js"></script><script src="js/save.js"></script>
+<script src="js/look.js"></script><script src="js/body.js"></script><script src="js/moves.js"></script><script src="js/robot.js"></script><script src="js/goalie.js"></script><script src="js/kickbot.js"></script>
+<script src="js/sound.js"></script><script src="js/fx.js"></script><script src="js/awaken.js"></script><script src="js/stadium.js"></script>
+<script src="js/showroom.js"></script><script src="js/penalties.js"></script><script src="js/match.js"></script><script src="js/film.js"></script><script src="js/ui.js"></script><script src="js/main.js"></script>
+<script>// Added to each game by tools/build.py: the way back to the choosing screen, on the game's own title screen. A game without one says in realms.json
+// where the button goes ("back"), and there it looks like that game's own buttons.
+// The Android app's Back button presses it too (#allgames).
+(()=>{const PLACE='body',WHEN=[".logo", ".k-shoot"],plain=PLACE!=='#title'&&!WHEN,css=document.createElement('style');css.textContent=`#allgames{position:absolute;left:14px;top:max(14px,env(safe-area-inset-top));z-index:3;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px 4px 14px;border-radius:24px;border:2px solid #ffe6a699;background:#10131fd9;color:#f4efe4;font:700 18px/1.1 'Atkinson Hyperlegible',system-ui,sans-serif;box-shadow:0 4px 10px #0008;cursor:pointer}
+#allgames:hover{background:#262a50}#allgames svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:560px){#allgames{min-height:44px;font-size:16px;padding:4px 14px 4px 10px;left:10px;top:max(8px,env(safe-area-inset-top))}}`;if(plain)css.textContent='#allgames svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;margin-right:8px;vertical-align:-2px}';
+ // the two soccer games draw their own screens: there the button shows only on the first screens (WHEN), where nothing else stands
+ if(WHEN)css.textContent=`#allgames{position:fixed;z-index:40;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:inline-flex;align-items:center;gap:8px;right:auto;bottom:auto;width:max-content;max-width:none;min-width:0;margin:0;height:46px;padding:0 18px 0 13px;border-radius:23px;border:2px solid #ffffff80;background:#0b0920d9;color:#fff;font:700 17px/1 'Sofia Sans','M PLUS Rounded 1c',system-ui,sans-serif;cursor:pointer}#allgames[hidden]{display:none}#allgames svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#allgames:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#allgames.flow.w1{top:max(66px,calc(env(safe-area-inset-top) + 58px))}@media(max-width:760px){#allgames.flow.w1{top:max(116px,calc(env(safe-area-inset-top) + 108px))}#allgames.flow.w0{top:auto;bottom:max(22px,env(safe-area-inset-bottom));width:48px;height:48px;padding:0;justify-content:center;font-size:0;gap:0}}
+#allgames.fa27{position:absolute;left:calc(var(--sl,0px) + 2.5*var(--u,8px));top:calc(var(--st,0px) + 3*var(--u,8px))}#allgames.fa27.w1{left:calc(var(--sl,0px) + 19.5%);top:calc(var(--st,0px) + 7.1*var(--u,8px) - 23px)}`;
+ document.head.append(css);
+ const shows=s=>[...document.querySelectorAll(s)].some(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+ const put=()=>{const t=document.querySelector(PLACE);if(!t||t.querySelector('#allgames'))return;const b=document.createElement('button');b.id='allgames';b.type='button';b.innerHTML='<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6"/></svg>All games';
+  b.addEventListener('click',e=>{e.stopPropagation();location.href='../index.html#flow'});if(WHEN){b.className='flow';const look=()=>{const i=WHEN.findIndex(shows),sheet=document.querySelector('#ui-sheet > *');b.hidden=i<0||!!sheet&&sheet.getClientRects().length>0;b.className='flow w'+i};look();setInterval(look,200)}plain||WHEN?t.append(b):t.prepend(b)};
+ // The Android app's Back button: one step at a time, out of a card, out of a game that is being played, and only then to the choosing screen.
+ // (null: the big match-three games have their own steps, in the app itself)
+ window.sevenBack=()=>{const $=i=>document.getElementById(i),all=$('allgames');if(!all)return null;
+  if(plain){const page=$('sheet');if(page&&!page.hidden){const c=page.querySelector('[data-go=close]');(c||all).click()}else(document.body.dataset.screen==='table'?$('leave'):all).click();return'done'}
+  if(WHEN){if(!all.hidden){all.click();return'done'}const see=s=>[...document.querySelectorAll(s)].find(e=>e.getClientRects().length),x=see('.pausebox .btn')||see('[aria-label=Back]')||see('.pause,[aria-label=Pause]');
+   if(window.FA){if(FA.game&&FA.game.on)FA.game.pause();else FA.ui.back()}else{const d=document.querySelector('dialog[open]');if(d)d.close();else if(x)x.click();else if(window.ST&&ST.ui&&!see('#hud *'))ST.ui.home()}return'done'}
+  if(typeof K==='undefined'||!K.trophy)return null;const title=!$('title').hidden,card=$('card');if(!title)$('home').click();else if(!card.hidden)card.querySelector('.btn').click();else all.click();return'done'};
+ new MutationObserver(put).observe(document.body,{childList:true,subtree:true});put()})();
+</script>
+</body>
+</html>
