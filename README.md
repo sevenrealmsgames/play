@@ -8,6 +8,7 @@ By Seven Realms Games. Choose a game and play it, or get the app: **https://seve
 - Hearts of the Fifty-Two
 - Ultimate Football Flow Awakening
 - FA27 Ultimate Football
+- UA27
 - Gold of the Sleeping Dragon (mini game)
 - Who Ate the Pie? (mini game)
 - Boots of the Muddy Meadow (mini game)
