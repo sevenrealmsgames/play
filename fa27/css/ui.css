@@ -1,4 +1,4 @@
-/* FA 27 menus. Sizes come from --u (one hundredth of the stage's height), set on #stage by main.js. */
+/* FA27 Ultimate Football menus. Sizes come from --u (one hundredth of the stage's height), set on #stage by main.js. */
 
 /* ---- player cards: 1em = a twentieth of the card's width ---- */
 .card{--e:calc(var(--cw)/20);position:relative;display:block;flex:none;width:var(--cw);height:calc(var(--cw)*1.4);font-size:var(--e);line-height:1;color:var(--ink);font-family:var(--disp,'Sofia Sans Extra Condensed','Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif);background:none;border:0;padding:0;margin:0;text-align:left;contain:layout style}
@@ -59,7 +59,7 @@
 
 /* title */
 .wordmark{color:#fff;overflow:visible}.s-title{padding:0}.tap{position:absolute;inset:0;width:100%;height:100%;text-align:left;background:linear-gradient(90deg,rgba(7,9,11,.86) 0,rgba(7,9,11,.55) 46%,transparent 74%)}
-.tap .wordmark{position:absolute;left:calc(var(--u)*9 + var(--sl,0px));top:21%;width:calc(var(--u)*100);height:auto}.tap-text{position:absolute;left:calc(var(--u)*9.8 + var(--sl,0px));bottom:15%;font:800 var(--t4)/1 var(--disp)}
+.tap .wordmark{position:absolute;left:calc(var(--u)*9 + var(--sl,0px));top:17%;width:calc(var(--u)*92);height:auto}.tap-text{position:absolute;left:calc(var(--u)*9.8 + var(--sl,0px));bottom:15%;font:800 var(--t4)/1 var(--disp)}
 @media(prefers-reduced-motion:no-preference){.tap-text{animation:breathe 2.4s ease-in-out infinite}@keyframes breathe{50%{opacity:.45}}}
 
 .scr::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--u)*24);background:linear-gradient(rgba(7,9,11,.82),transparent);pointer-events:none}.s-title::before,.s-results::before,.s-opening::before,.s-quick::before{display:none}
@@ -156,3 +156,6 @@
 @media (prefers-reduced-motion:reduce){.fa-ui *{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 /* on squarer screens the big title makes room for the player's face */
 .s-title .wordmark{max-width:calc(var(--w)*.56);height:auto}
+/* play a friend */
+.friend{position:absolute;inset:0;display:flex}.friend .slab{width:36%}.fr-side{flex:1;display:grid;align-content:center;gap:calc(var(--u)*2);padding:calc(var(--u)*15) calc(var(--u)*6 + var(--sr,0px)) calc(var(--u)*3) calc(var(--u)*6)}.fr{display:grid;gap:calc(var(--u)*4);justify-items:start}.fr h2{font-size:calc(var(--u)*7)}.fr>div:not(.row){display:grid;gap:calc(var(--u)*1.8);justify-items:start}.fr>div+div:not(.row){border-top:1px solid var(--line);padding-top:calc(var(--u)*4);width:100%}.fr .row{display:flex;align-items:flex-end;gap:calc(var(--u)*2)}
+.fr-code{font:900 calc(var(--u)*30)/.9 var(--disp);letter-spacing:.08em;color:var(--volt)}.fr-badge svg{width:calc(var(--u)*24);height:calc(var(--u)*24)}.fr #join-in{width:calc(var(--u)*34);min-height:44px;font:800 max(20px,calc(var(--u)*7))/1 var(--disp);letter-spacing:.2em;text-transform:uppercase}

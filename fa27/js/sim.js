@@ -1,4 +1,4 @@
-/* FA 27: the football itself. Bodies, ball, touches, kicks and the person's controls.
+/* FA27 Ultimate Football: the football itself. Bodies, ball, touches, kicks and the person's controls.
    No drawing in here: it runs the same in a phone, a test or Node, and the same seed always gives the same match.
    Its helpers are shared with ai.js, keeper.js and rules.js through FA.sim. */
 (function (root) { 'use strict'; const FA = root.FA = root.FA || {};
@@ -110,13 +110,13 @@ function move(m, p, dt) {
   const V = p.vmax, w = hypot(p.wx, p.wz); let wx = p.wx, wz = p.wz; if (w > V) { wx *= V / w; wz *= V / w; }
   const s = p.speed, keen = p.act && !p.act.done && (p.act.at || p.act.run) ? 22 : 8; let ax = (wx - p.vx) * keen, az = (wz - p.vz) * keen;
   if (s > .4) {
-    const ux = p.vx / s, uz = p.vz / s, go = p.push * (1 - .78 * s / p.top) + .7; let f = ax * ux + az * uz, sx = ax - f * ux, sz = az - f * uz; const q = hypot(sx, sz), lat = 8.6;
+    const ux = p.vx / s, uz = p.vz / s, go = (p.push * (1 - .78 * s / p.top) + .7) * (p.burst > m.n ? 1.3 : 1); let f = ax * ux + az * uz, sx = ax - f * ux, sz = az - f * uz; const q = hypot(sx, sz), lat = 8.6;
     f = clamp(f, -8.4, go); if (q > lat) { sx *= lat / q; sz *= lat / q; } ax = f * ux + sx; az = f * uz + sz;
   } else { const q = hypot(ax, az); if (q > p.push) { ax *= p.push / q; az *= p.push / q; } }
   p.vx += ax * dt; p.vz += az * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.speed = hypot(p.vx, p.vz);
   /* turning the body: quick when standing, slower at a sprint, and never a jump */
-  const f = p.wf != null ? p.wf : p.speed > .7 ? ang(p.vx, p.vz) : p.face, e = turn(p.face, f), mr = p.gentle ? 5 : 8.5 - 3.4 * min(1, p.speed / 8);
-  p.fr += clamp(clamp(e * 9, -mr, mr) - p.fr, -70 * dt, 70 * dt); p.face = turn(0, p.face + p.fr * dt);
+  if (p.act && p.act.rate != null) p.fr = p.act.rate; /* spinning with the ball */ else { const f = p.wf != null ? p.wf : p.speed > .7 ? ang(p.vx, p.vz) : p.face, e = turn(p.face, f), mr = p.gentle ? 5 : 8.5 - 3.4 * min(1, p.speed / 8);
+  p.fr += clamp(clamp(e * 9, -mr, mr) - p.fr, -70 * dt, 70 * dt); } p.face = turn(0, p.face + p.fr * dt);
   /* breath: sprinting costs, everything else gives a little back */
   const eff = p.speed / p.top; p.stam = clamp(p.stam + (eff > .82 ? -.0085 * (1.5 - rate(p, 'phy')) : eff > .55 ? -.0012 : .0035) * dt, .05, 1);
   p.look.x += (m.eye.x - p.look.x) * min(1, 7 * dt); p.look.z += (m.eye.z - p.look.z) * min(1, 7 * dt);
@@ -189,7 +189,7 @@ function release(m, p, k, A) {
   const b = m.ball, v = hypot(b.vx, b.vy, b.vz); b.owner = -1; b.last = p.i; m.held = -1; m.loft = null; m.fresh = true; m.kickN = m.n; p.free = m.n + 24; p.hasBall = false; m.lastKick = { i: p.i, n: m.n, use: k.use || k.kind };
   m.say('kick', { i: p.i, power: clamp(v / 32, 0, 1), kind: A.name, use: k.use || k.kind });
   m.recv = k.to != null && k.to >= 0 ? k.to : -1; FA.rules.kicked(m, p, k, A);
-  if (p.team === m.user && m.recv >= 0 && m.state !== 'shootout') { m.setCtl(m.recv); }
+  if (m.is(p.team) && m.recv >= 0 && m.state !== 'shootout') { m.setCtl(m.recv); }
   if (m.buf && m.buf.i === p.i) m.buf = null;
 }
 /* Who is about to get to a loose ball, and where. Worked out a few times a second */
@@ -223,7 +223,7 @@ function meet(m, p) {
   if (p.act || rem > .27 || c.never || c.n >= 1e8 || (rem > .12 && q - hypot(p.vx, p.vz) * rem - 4 * rem * rem > .4)) return;
   const rel = hypot(b.vx - p.vx, b.vz - p.vz), spot = { x: c.x, y: c.y, z: c.z, n: c.n };
   /* a kick asked for before the ball came: hit it first time */
-  if (m.user === p.team && p.i === m.ctl && m.buf && m.buf.up && m.n - m.buf.n < 60) { const k = userKick(m, p, m.buf.what, m.buf.power, spot); if (k) { m.buf = null; startKick(m, p, k, spot); return; } }
+  if (m.is(p.team) && p.i === m.ctl && m.buf && m.buf.up && m.n - m.buf.n < 60) { const k = userKick(m, p, m.buf.what, m.buf.power, spot); if (k) { m.buf = null; startKick(m, p, k, spot); return; } }
   if (!m.isUser(p)) { const k = FA.ai.first(m, p, spot); if (k) { startKick(m, p, k, spot); return; } }
   if (c.y > 1.35) { const k = FA.ai.nod(m, p, spot); startKick(m, p, k, spot); return; }
   if (c.y > .8) act(m, p, 'chest', rem, rem + .22, { at: spot, h: c.y, go: trap }); else if (rel > 5 || c.y > .4) act(m, p, 'trap', rem, rem + .16, { at: spot, h: c.y, go: trap, foot: turn(p.face, ang(c.x - p.x, c.z - p.z)) > 0 ? 'L' : 'R' });
@@ -270,7 +270,7 @@ function runAct(m, p, dt) {
   else if (n === 'pass' || n === 'longpass' || n === 'shoot' || n === 'volley') { p.wx = p.vx * .97; p.wz = p.vz * .97; p.wf = a; if (A.t > A.contact + .14) A.easy = true; }
   else if (n === 'trap' || n === 'chest' || n === 'skill') A.easy = true;
   if (A.move) A.move(m, p, A, dt);
-  if (p.act === A && A.t >= A.dur) { p.act = null; p.y = 0; p.down = false; if (A.then) A.then(m, p); }
+  if (p.act === A && A.t >= A.dur) { p.act = null; p.y = 0; p.down = false; if (A.then) A.then(m, p, A); }
   return A.easy && !A.move ? 'free' : true;
 }
 
@@ -293,7 +293,7 @@ function resolve(m, p, A) {
   if (m.held >= 0 || (o && o.team === p.team) || b.y > .8 || m.state !== 'play') return;
   if (!o) { if (d < reach && front) { b.vx = A.dx * 5 + p.vx * .4 + m.gauss() * 1.5; b.vz = A.dz * 5 + p.vz * .4 + m.gauss() * 1.5; b.last = p.i; m.fresh = true; m.recv = -1; FA.rules.touched(m, p); } return; }
   const od = hypot(o.x - p.x, o.z - p.z), behind = (o.x - p.x) * sin(o.face) + (o.z - p.z) * cos(o.face) > .25 && od < d - .1, inWay = od < d && (o.x - p.x) * bx + (o.z - p.z) * bz > 0, gap = hypot(b.x - o.x, b.z - o.z);
-  const st = m.stats[p.team]; let win = .46 + (rate(p, 'def') - rate(o, 'dri')) * .8 + (gap - .6) * .45 + (rate(p, 'phy') - rate(o, 'phy')) * .25 + (A.slide ? .16 : 0) - (inWay ? .24 : 0) - (behind ? .16 : 0) - (o.act && o.act.name === 'skill' ? .25 : 0) + m.lv[p.team].win + clamp(((o.slow || 0) - 2.5) / 3, 0, .5); win = d < reach && front ? clamp(win, .08, .9) : 0;
+  const st = m.stats[p.team]; let win = .46 + (rate(p, 'def') - rate(o, 'dri')) * .8 + (gap - .6) * .45 + (rate(p, 'phy') - rate(o, 'phy')) * .25 + (A.slide ? .16 : 0) - (inWay ? .24 : 0) - (behind ? .16 : 0) - (o.act && o.act.name === 'skill' ? o.act.trick === 'spin' ? .5 : .25 : 0) + m.lv[p.team].win + clamp(((o.slow || 0) - 2.5) / 3, 0, .5); win = d < reach && front ? clamp(win, .08, .9) : 0;
   if (m.rnd() < win) {
     st.tackles++; p.rate += .12; m.say('tackle', { i: p.i, on: o.i, won: true }); m.said(p, o); o.free = m.n + 45; o.act = null; o.y = 0; b.owner = -1; b.last = p.i; m.recv = -1; m.fresh = true; if (m.rnd() < .45 || A.slide) stumble(m, o);
     if (!A.slide && m.rnd() < .55) { p.act = null; take(m, p); } else { const a = ang(A.dx, A.dz) + m.gauss() * .6, v = 3.5 + m.rnd() * 4; b.vx = sin(a) * v; b.vz = cos(a) * v; } return; }
@@ -315,7 +315,7 @@ function bodies(m) {
     if (d < (p.down ? .5 : m.shot && m.shot.team !== p.team ? .46 : .3) && rel > 3 && (dx * vx + dz * vz) < 0) { /* it hits him */
       const nx = dx / (d || 1), nz = dz / (d || 1), vn = vx * nx + vz * nz; if (FA.rules.touched(m, p)) return; b.vx -= nx * vn * 1.32; b.vz -= nz * vn * 1.32; b.vx = b.vx * .72 + m.gauss() * bv * .05; b.vz = b.vz * .72 + m.gauss() * bv * .05; b.vy = abs(b.vy) * .4 + m.rnd() * bv * .12; b.wy += m.gauss() * 10; b.last = p.i; m.recv = -1; m.fresh = true; p.free = m.n + 14; m.say('touch', { i: p.i, v: rel, block: true }); m.blocked(p, rel); return; }
   }
-  if (near) { if (m.user === near.team && near.i === m.ctl && m.buf && m.buf.up && m.n - m.buf.n < 60) { take(m, near); const k = m.ball.owner === near.i && userKick(m, near, m.buf.what, m.buf.power); m.buf = null; if (k) startKick(m, near, k); } else if (near.slot) take(m, near); else FA.keeper.gather(m, near); }
+  if (near) { if (m.is(near.team) && near.i === m.ctl && m.buf && m.buf.up && m.n - m.buf.n < 60) { take(m, near); const k = m.ball.owner === near.i && userKick(m, near, m.buf.what, m.buf.power); m.buf = null; if (k) startKick(m, near, k); } else if (near.slot) take(m, near); else FA.keeper.gather(m, near); }
 }
 
 /* ---------------------------------------------------------------- the person's buttons */
@@ -354,6 +354,7 @@ function human(m, p) {
   if (has) {
     if (m.held === p.i) { /* a keeper with the ball: aim with the stick, or he gives it to somebody himself after a while */ p.wx = p.wz = 0; p.wf = l > .2 ? ang(dx, dz) : m.dirs[p.team] * PI / 2; if (!p.act && !m.charge && m.n - p.got > 210) FA.keeper.give(m, p); return; }
     if (m.tapped && l > .3 && !p.act && dist(p, b) < 1) { /* a sharp tap of sprint: knock it past him */ m.tapped = false; p.knock = m.n + 75; act(m, p, 'skill', .1, .34, { dx, dz, foot: p.foot, go: (m, p) => { if (m.ball.owner !== p.i) return; const v = p.vmax * 1.02 + 2.2; m.ball.vx = dx * v; m.ball.vz = dz * v; p.tn = m.n; p.tt = .85; p.ta = ang(dx, dz); m.say('touch', { i: p.i, v: v - p.speed }); } }); }
+    if (FA.tricks && FA.tricks.go(m, p)) return;
     carry(m, p, dx, dz, sp); return;
   }
   const loose = b.owner < 0 && !m.dead, mine = loose && (p.i === m.recv || p.i === m.best[p.team]);
@@ -393,19 +394,25 @@ const zeroStats = () => ({ shots: 0, onTarget: 0, passes: 0, passesOk: 0, tackle
 /* A player's own notebook: the shared fields first, then what the engine keeps for itself */
 const person = (t, slot, card, f, q) => ({ i: t * 11 + slot, team: t, slot, card, x: 0, z: 0, y: 0, vx: 0, vz: 0, face: 0, speed: 0, stam: 1, hasBall: false, off: false, act: null, look: { x: 0, z: 0 },
   pos: f.pos, role: role(f.pos), q, fz: f.z, wx: 0, wz: 0, wf: null, fr: 0, top: 8, vmax: 8, push: 7, settled: false, down: false, free: 0, rest: 0, tn: 0, tt: .3, ta: 0, foot: 'R', think: 0, plan: null, run: null, spot: { x: 0, z: 0, n: -1, sp: 4 }, to: { x: 0, z: 0, n: -9 }, mark: -1,
-  ic: { x: 0, y: 0, z: 0, v: 0, n: 1e9, never: false, wait: false, seen: 0, low: -1 }, rate: 6, got: 0, knock: 0, yellow: 0, nick: 0, bump: 0, ahead: false, gentle: false, changed: -99, pace: 2 });
+  ic: { x: 0, y: 0, z: 0, v: 0, n: 1e9, never: false, wait: false, seen: 0, low: -1 }, rate: 6, got: 0, knock: 0, burst: 0, fool: 0, foolX: 0, foolZ: 0, yellow: 0, nick: 0, bump: 0, ahead: false, gentle: false, changed: -99, pace: 2 });
 /* Pace 40 is about 7 m/s flat out, pace 99 about 9.6 */
 const legs = p => { p.top = clamp(7 + (rate(p, p.slot ? 'pac' : 'pac') * 100 - 40) / 59 * 2.6, p.slot ? 7 : 7.2, 9.6); p.push = 6.4 + rate(p, 'pac') * 1.6; };
 
+/* What belongs to a person: his man, his thumb, his buttons. There is one seat for each person who plays. m.user, m.ctl, m.input and so on
+   are those of the seat being looked at; m.is(team) moves to a team's seat if a person plays that team, and says whether one does.
+   With one person there is only his seat, so all of this changes nothing */
+const SEAT = () => ({ user: null, input: { x: 0, z: 0, sprint: false }, power: -1, ctl: -1, target: -1, trick: null, mode: 'defend', down: {}, charge: null, buf: null, hand: 0, tapped: false, tapN: -99, was: false, lost: undefined });
+
 class Match {
   constructor(o) {
-    const d = o.difficulty == null ? 3 : o.difficulty, user = o.user == null ? null : o.user, rnd = random((o.seed || 1) * 7919 + 13), F64 = () => new Float64Array(AHEAD);
+    const d = o.difficulty == null ? 3 : o.difficulty, user = o.user == null ? null : o.user, users = o.users || (user == null ? [] : [user]), rnd = random((o.seed || 1) * 7919 + 13), F64 = () => new Float64Array(AHEAD);
+    this.seats = [user, ...users.filter(t => t !== user)].map(t => Object.assign(SEAT(), { user: t })); this.seat = this.seats[0];
     /* what everybody may read */
-    Object.assign(this, { teams: [o.home, o.away], user, difficulty: d, halfSecs: o.halfSecs || 180, knockout: !!o.knockout, input: { x: 0, z: 0, sprint: false }, power: -1, t: 0, state: 'pre', clock: { half: 1, secs: 0, label: '00:00', added: 0 }, score: [0, 0], dirs: [1, -1], ctl: -1, target: -1, players: [],
-      ball: { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, owner: -1, last: -1 }, events: [], stats: [zeroStats(), zeroStats()], scorers: [], pens: null, mode: 'defend', held: -1 });
+    Object.assign(this, { teams: [o.home, o.away], difficulty: d, halfSecs: o.halfSecs || 180, knockout: !!o.knockout, t: 0, state: 'pre', clock: { half: 1, secs: 0, label: '00:00', added: 0 }, score: [0, 0], dirs: [1, -1], players: [],
+      ball: { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, owner: -1, last: -1 }, events: [], stats: [zeroStats(), zeroStats()], scorers: [], pens: null, held: -1 });
     /* the engine's own notebook */
-    Object.assign(this, { n: 0, st: 0, rnd, lv: [0, 1].map(t => user == null || t !== user ? level(d) : Object.assign(level(3), { err: lerp(.5, 1.1, min(1, d / 3)), keep: .06 - .02 * min(3, d) })), path: { n: 0, out: AHEAD, x: F64(), y: F64(), z: F64(), v: F64() }, best: [-1, -1], first: 0, lead: 0, recv: -1, ids: 0, kickN: -99, lastKick: null, netN: -99, fresh: true, inNet: false, dead: false,
-      down: {}, charge: null, buf: null, hand: 0, eye: { x: 0, z: 0 }, poss: [0, 0], near: false, tapped: false, tapN: -99, was: false, shape: [null, null], re: null, shot: null, passing: null, aid: null, flag: [], autoSubs: o.autoSubs !== false, bench: [[], []] });
+    Object.assign(this, { n: 0, st: 0, rnd, lv: [0, 1].map(t => !users.includes(t) ? level(d) : Object.assign(level(3), { err: lerp(.5, 1.1, min(1, d / 3)), keep: .06 - .02 * min(3, d) })), path: { n: 0, out: AHEAD, x: F64(), y: F64(), z: F64(), v: F64() }, best: [-1, -1], first: 0, lead: 0, recv: -1, ids: 0, kickN: -99, lastKick: null, netN: -99, fresh: true, inNet: false, dead: false,
+      eye: { x: 0, z: 0 }, poss: [0, 0], near: false, shape: [null, null], re: null, shot: null, passing: null, aid: null, flag: [], autoSubs: o.autoSubs !== false, bench: [[], []] });
     const shapes = (FA.data && FA.data.FORMATIONS) || FORMATIONS;
     this.teams.forEach((team, t) => { const f = shapes[team.formation] || FORMATIONS[team.formation] || FORMATIONS['4-3-3'], xs = f.slice(1).map(q => q.x), lo = min(...xs), hi = max(...xs); f.forEach((q, slot) => { const p = person(t, slot, team.players[slot], q, slot ? (q.x - lo) / max(.1, hi - lo) : 0); legs(p); this.players.push(p); }); this.bench[t] = (team.subs || []).slice(); });
     FA.ai.setup(this); FA.rules.setup(this);
@@ -413,7 +420,10 @@ class Match {
   /* a bell-curve random number, never wilder than about 3.4 */
   gauss() { const r = this.rnd; return (r() + r() + r() + r() - 2) * 1.73; }
   say(type, more) { this.events.push(Object.assign({ type, at: this.t }, more)); if (this.events.length > 600) this.events.splice(0, 200); }
-  isUser(p) { return p.i === this.ctl && p.team === this.user; }
+  is(t) { for (const s of this.seats) if (s.user === t && t != null) { this.seat = s; return true; } return false; }
+  /* does something once for every person, each time from his own seat, and leaves things as they were */
+  each(f) { const was = this.seat; for (const s of this.seats) { this.seat = s; if (s.user != null) f(s.user); } this.seat = was; }
+  isUser(p) { return this.is(p.team) && p.i === this.ctl; }
   stick() { const I = this.input, l = min(1, hypot(I.x, I.z)); return l > .12 ? { x: I.x / hypot(I.x, I.z), z: I.z / hypot(I.x, I.z), sp: I.sprint ? this.players[this.ctl].vmax : l * 5.9 } : { x: 0, z: 0, sp: 0 }; }
   setCtl(i) { if (this.user != null && i >= 0 && i !== this.ctl && !this.players[i].off) { this.ctl = i; this.players[i].settled = false; this.say('control', { i }); } }
   /* the ball has changed hands in a tackle */
@@ -422,8 +432,10 @@ class Match {
   blocked(p, rel) { if (this.shot && this.shot.team !== p.team) { this.shot.block = true; p.rate += .1; } }
   /* a new man for player i, at the next dead ball */
   sub(i, n) { const p = this.players[i], bench = this.bench[p.team]; if (p.off || !bench[n]) return false; const off = p.card, on = bench.splice(n, 1)[0]; p.card = on; p.stam = 1; legs(p); this.say('sub', { team: p.team, i, off, on }); return true; }
-  press(what) { press(this, what); }
-  release(what) { letGo(this, what); }
+  /* t: whose button it is, when two people play. Without it, the first one's */
+  press(what, t) { this.from(t, press, what); }
+  release(what, t) { this.from(t, letGo, what); }
+  from(t, f, what) { const was = this.seat; this.seat = this.seats.find(s => s.user === t) || this.seats[0]; f(this, what); this.seat = was; }
   /* skip what is left of the build-up or half-time */
   resume() { if (this.state === 'pre') FA.rules.kickoff(this, this.kick1); else if (this.state === 'half') FA.rules.next(this); }
   result() { return FA.rules.result(this); }
@@ -431,13 +443,13 @@ class Match {
   step() {
     const m = this, b = m.ball, P = m.players; m.n++; m.t += DT; if (m.state === 'end' && m.over++ > 900) return;
     /* the person's buttons */
-    if (m.user != null) { const s = !!m.input.sprint; if (s && !m.was) { m.tapped = m.n - m.tapN < 22; m.tapN = m.n; } else if (m.n - m.tapN > 20) m.tapped = false; m.was = s; m.power = m.charge ? clamp((m.n - m.charge.n - 4) / 44, 0, 1) : -1; }
+    m.each(() => { const s = !!m.input.sprint; if (s && !m.was) { m.tapped = m.n - m.tapN < 22; m.tapN = m.n; } else if (m.n - m.tapN > 20) m.tapped = false; m.was = s; m.power = m.charge ? clamp((m.n - m.charge.n - 4) / 44, 0, 1) : -1; if (FA.tricks && m.state === 'play') FA.tricks.read(m); });
     m.eye.x = b.x; m.eye.z = b.z; for (const p of P) p.vmax = topSpeed(m, p);
     FA.rules.tick(m);
     if (m.fresh) { foresee(m); m.fresh = false; FA.keeper.read(m); if (b.owner < 0) race(m); } else if (b.owner < 0 && m.n % 4 === 0) { if (m.n - m.path.n > 240) { foresee(m); FA.keeper.read(m); } race(m); }
     const play = m.state === 'play' && !m.dead; if (play) FA.ai.team(m, m.n);
-    for (const p of P) { if (p.off) continue; p.gentle = false; const busy = runAct(m, p, DT); if (busy === true) continue;
-      if (!play) FA.rules.walk(m, p); else if (m.isUser(p)) human(m, p); else if (p.slot === 0) FA.keeper.act(m, p); else FA.ai.act(m, p); }
+    for (const p of P) { if (p.off) continue; m.is(p.team); p.gentle = false; const busy = runAct(m, p, DT); if (busy === true) continue;
+      if (!play) FA.rules.walk(m, p); else if (m.isUser(p)) human(m, p); else if (p.slot === 0) FA.keeper.act(m, p); else FA.ai.act(m, p); if (p.fool > m.n && !p.act) { /* sent the wrong way by a trick */ p.wx = p.foolX; p.wz = p.foolZ; } }
     for (const p of P) if (!p.off) move(m, p, DT); apart(m);
     /* the ball: in somebody's hands, or rolling and flying by itself */
     if (m.held >= 0) hold(m, P[m.held]);
@@ -451,15 +463,17 @@ class Match {
     }
     FA.rules.after(m);
     for (const p of P) p.hasBall = b.owner === p.i || m.held === p.i;
-    if (m.user != null) { const o = b.owner >= 0 ? P[b.owner].team : m.re && m.state !== 'play' ? m.re.team : b.last >= 0 ? P[b.last].team : 0; m.mode = o === m.user ? 'attack' : 'defend'; const p = P[m.ctl]; if (m.mode === 'attack' && p && (p.hasBall || m.recv === p.i || m.re)) { if (m.n % 6 === 0) m.target = pick(m, p, m.input.x, m.input.z, max(.15, m.power), m.charge ? m.charge.what : 'pass'); } else m.target = -1; }
+    m.seat = m.seats[0]; m.each(() => { const o = b.owner >= 0 ? P[b.owner].team : m.re && m.state !== 'play' ? m.re.team : b.last >= 0 ? P[b.last].team : 0; m.mode = o === m.user ? 'attack' : 'defend'; const p = P[m.ctl]; if (m.mode === 'attack' && p && (p.hasBall || m.recv === p.i || m.re)) { if (m.n % 6 === 0) m.target = pick(m, p, m.input.x, m.input.z, max(.15, m.power), m.charge ? m.charge.what : 'pass'); } else m.target = -1; });
   }
 }
 /* The ball in somebody's hands: gathered in after a catch, up over the head for a throw, dropped for a kick */
 function hold(m, p) {
   const b = m.ball, A = p.act, f = sin(p.face), g = cos(p.face); let y = 1.12, r = .34; if (p.down) { y = .35; r = .3; } if (A && A.name === 'throwin') { y = 2.12; r = .1 + .25 * clamp(A.t / A.contact, 0, 1); } else if (A && A.name === 'gk_throw') { y = 1.75; r = .1; } else if (A && A.name === 'gk_kick') { const s = clamp(A.t / A.contact, 0, 1); y = lerp(1.15, .4, s * s); r = .5; }
-  const ex = p.x + f * r - b.x, ey = y - b.y, ez = p.z + g * r - b.z, k = min(14 * DT, .1 / (hypot(ex, ey, ez) || 1)); b.x += ex * k + p.vx * DT; b.y += ey * k; b.z += ez * k + p.vz * DT; b.vx = p.vx; b.vy = 0; b.vz = p.vz; b.wx = b.wy = b.wz = 0; b.owner = p.i; b.last = p.i;
+  if (A && A.name === 'getup') { const u = clamp(A.t / A.dur, 0, 1); y = lerp(.35, 1.12, u * u); }
+  const h = A && A.name === 'gk_dive' && A.t >= A.contact ? FA.keeper.grasp(p, A) : null, ex = (h ? h.x : p.x + f * r) - b.x, ey = (h ? h.y : y) - b.y, ez = (h ? h.z : p.z + g * r) - b.z, k = min(14 * DT, .1 / (hypot(ex, ey, ez) || 1)); b.x += ex * k + p.vx * DT; b.y += ey * k; b.z += ez * k + p.vz * DT; b.vx = p.vx; b.vy = 0; b.vz = p.vz; b.wx = b.wy = b.wz = 0; b.owner = p.i; b.last = p.i;
 }
 
+for (const k of Object.keys(SEAT())) Object.defineProperty(Match.prototype, k, { get() { return this.seat[k]; }, set(v) { this.seat[k] = v; } });
 FA.Match = { create: o => new Match(o) };
 FA.sim = { random, HX, HZ, GW, GH, DEEP, R, G, DT, HOLD, FORMATIONS, AHEAD, clamp, lerp, mix, ang, turn, dist, soft, rate, legs, fly, rollSpeed, rollTime, rollLeft, solveLoft, solveShot, runTime, topSpeed, goTo, meet, toBall, pressure, act, startKick, tackle, take, touch, carry, fall, stumble, useful, pick, userKick, foresee, race };
 })(typeof window !== 'undefined' ? window : globalThis);

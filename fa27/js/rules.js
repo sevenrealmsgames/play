@@ -1,11 +1,11 @@
-/* FA 27: the laws. Clock and halves, goals, throw-ins, corners, goal kicks, free kicks with a wall, penalties, offside,
+/* FA27 Ultimate Football: the laws. Clock and halves, goals, throw-ins, corners, goal kicks, free kicks with a wall, penalties, offside,
    cards, extra time, shootouts, and the numbers at the end. */
 (function (root) { 'use strict'; const FA = root.FA = root.FA || {}, S = FA.sim, rules = FA.rules = {};
 const { hypot, abs, min, max, sin, cos, sign, floor, round, PI } = Math, { HX, HZ, GW, GH, R, DT, clamp, lerp, ang, dist, rate, act, goTo, pressure } = S;
 
 const go = (m, s) => { m.state = s; m.st = 0; }, still = b => { b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0; };
 const LEN = h => h > 2 ? 900 : 2700, BASE = [0, 0, 2700, 5400, 6300];                                  // match seconds in a half, and where each begins
-rules.setup = m => { m.kick1 = m.rnd() < .5 ? 0 : 1; m.stop = 0; m.subsUsed = [0, 0]; m.subAt = [0, 0]; m.over = 0; m.danger = null; m.adv = null; line(m, m.kick1); m.state = 'pre'; m.setCtl(m.user != null ? m.user * 11 + 9 : -1); clock(m); };
+rules.setup = m => { m.kick1 = m.rnd() < .5 ? 0 : 1; m.stop = 0; m.subsUsed = [0, 0]; m.subAt = [0, 0]; m.over = 0; m.danger = null; m.adv = null; line(m, m.kick1); m.state = 'pre'; m.each(u => m.setCtl(u * 11 + 9)); clock(m); };
 rules.isOff = (m, q) => FA.ai.isOff(m, q);
 const foes = (m, t) => m.players.slice((1 - t) * 11, (1 - t) * 11 + 11), mates = (m, t) => m.players.slice(t * 11, t * 11 + 11);
 
@@ -28,9 +28,9 @@ rules.tick = m => {
   if (s === 'play' && m.adv) advantage(m);
 };
 /* The whistle at the end of a half */
-function finish(m) { const h = m.clock.half; m.dead = true; m.ball.owner = -1; m.held = -1; m.adv = null; m.shot = null; m.re = null; m.charge = null; m.buf = null; for (const p of m.players) p.act = null, p.y = 0, p.down = false;
+function finish(m) { const h = m.clock.half; m.dead = true; m.ball.owner = -1; m.held = -1; m.adv = null; m.shot = null; m.re = null; m.each(() => { m.charge = null; m.buf = null; }); for (const p of m.players) p.act = null, p.y = 0, p.down = false;
   const level = m.score[0] === m.score[1], more = h === 1 || h === 3 || (h === 2 && level && m.knockout); m.say('whistle', { n: more ? 2 : 3 }); if (more) { go(m, 'half'); m.say('half', { half: h }); } else if (h === 4 && level && m.knockout) shootout(m); else end(m); }
-function end(m) { go(m, 'end'); m.dead = true; m.over = 0; m.power = -1; m.say('end', { score: m.score.slice() }); const w = m.pens ? (m.pens.score[0] > m.pens.score[1] ? 0 : 1) : m.score[0] === m.score[1] ? -1 : m.score[0] > m.score[1] ? 0 : 1; for (const p of m.players) if (!p.off) { act(m, p, w < 0 ? 'appeal' : p.team === w ? 'celebrate' : 'sad', 0, 4 + m.rnd() * 3, { move: stop }); if (p.team === w) p.rate += .25; } }
+function end(m) { go(m, 'end'); m.dead = true; m.over = 0; m.each(() => { m.power = -1; }); m.say('end', { score: m.score.slice() }); const w = m.pens ? (m.pens.score[0] > m.pens.score[1] ? 0 : 1) : m.score[0] === m.score[1] ? -1 : m.score[0] > m.score[1] ? 0 : 1; for (const p of m.players) if (!p.off) { act(m, p, w < 0 ? 'appeal' : p.team === w ? 'celebrate' : 'sad', 0, 4 + m.rnd() * 3, { move: stop }); if (p.team === w) p.rate += .25; } }
 /* Half-time is over: change ends and start again. The view may call m.resume() to skip the wait */
 function next(m) { const c = m.clock; c.half++; c.secs = 0; c.added = 0; m.stop = 0; m.dirs = [-m.dirs[0], -m.dirs[1]]; for (const p of m.players) p.stam = min(1, p.stam + .18); clock(m); kickoff(m, c.half % 2 ? m.kick1 : 1 - m.kick1); }
 const stop = (m, p) => { p.wx = p.vx * .8; p.wz = p.vz * .8; p.wf = null; };
@@ -45,12 +45,12 @@ function line(m, t) {
 }
 function kickoff(m, t) {
   autoSub(m); line(m, t); const s = m.dirs[t], X = mates(m, t).filter(p => p.slot && !p.off).sort((a, b) => b.q - a.q || abs(a.fz) - abs(b.fz)), p = X[0], q = X[1]; p.x = s * .5; p.z = 0; p.face = -p.face; if (q) { q.x = -s * 3; q.z = q.fz >= 0 ? 7 : -7; }
-  go(m, 'kickoff'); m.re = { type: 'kickoff', team: t, x: 0, z: 0, t: 0, taker: p.i, placed: true, min: 1, wait: 0, pos: m.players.map(p => ({ x: p.x, z: p.z })), want: null }; m.say('kickoff', { team: t, half: m.clock.half }); m.say('whistle', { n: 1 }); if (m.user != null) m.setCtl(t === m.user ? p.i : near(m, m.user, 0, 0));
+  go(m, 'kickoff'); m.re = { type: 'kickoff', team: t, x: 0, z: 0, t: 0, taker: p.i, placed: true, min: 1, wait: 0, pos: m.players.map(p => ({ x: p.x, z: p.z })), want: null }; m.say('kickoff', { team: t, half: m.clock.half }); m.say('whistle', { n: 1 }); m.each(u => m.setCtl(t === u ? p.i : near(m, u, 0, 0)));
 }
 const near = (m, t, x, z, not) => { let best = -1, v = 1e9; for (const p of m.players) if (p.team === t && p.slot && !p.off && p.i !== not) { const d = hypot(p.x - x, p.z - z); if (d < v) { v = d; best = p.i; } } return best; };
 /* Play has stopped: choose who takes it and send everybody somewhere sensible */
 function set(m, type, t, x, z, more) {
-  m.dead = true; m.recv = -1; m.passing = null; m.shot = null; m.danger = null; m.flag = null; m.adv = null; m.charge = null; m.buf = null; m.ball.owner = -1; m.held = -1; m.aid = null; if (type !== 'throw') m.stop += type === 'penalty' ? 1 : .15; if (type === 'goalkick' || type === 'throw') autoSub(m);
+  m.dead = true; m.recv = -1; m.passing = null; m.shot = null; m.danger = null; m.flag = null; m.adv = null; m.each(() => { m.charge = null; m.buf = null; }); m.ball.owner = -1; m.held = -1; m.aid = null; if (type !== 'throw') m.stop += type === 'penalty' ? 1 : .15; if (type === 'goalkick' || type === 'throw') autoSub(m);
   const b = m.ball, s = m.dirs[t], us = mates(m, t), them = foes(m, t), pos = m.players.map(p => ({ x: p.x, z: p.z })), put = (p, u, w) => { pos[p.i].x = s * clamp(u, -HX + .4, HX - .3); pos[p.i].z = s * clamp(w, -HZ + .8, HZ - .8); }, u = s * x, w = s * z, side = sign(w) || 1;
   for (const p of m.players) { if (p.act && !p.down && p.act.name !== 'slide') { p.act = null; p.y = 0; } p.settled = false; p.box = p.run = null; }
   /* first everybody takes his place in the shape, as if attack and defence were already set */
@@ -75,7 +75,7 @@ function set(m, type, t, x, z, more) {
   } else if (type === 'penalty') { taker = us.filter(p => p.slot && !p.off).sort((a, b) => rate(b, 'sho') - rate(a, 'sho'))[0].i; let k = 0; for (const p of m.players) if (p.slot && !p.off && p.i !== taker) { const a = k++ * .21; put(p, 34.6 - (k % 3) * 1.4, -14 + (k * 7.3) % 28); if (p.team === t && p.role === 'DF') put(p, 6, p.fz * 20); } pos[K.i].x = s * (HX - .15); pos[K.i].z = 0; re.min = 2.3; re.place = .9; }
   re.taker = taker; pos[taker].x = x; pos[taker].z = z; for (const p of them) if (p.slot && type !== 'throw' && !(re.wall && re.wall.includes(p.i))) { const q = pos[p.i], d = hypot(q.x - x, q.z - z), r = type === 'corner' || type === 'freekick' ? 9.3 : 0; if (d < r) { q.x = x + (q.x - x) / (d || 1) * r - (d ? 0 : s * r); q.z = z + (q.z - z) / (d || 1) * r; } }
   for (const p of m.players) if (!p.off && p.i !== taker) { const q = pos[p.i]; q.x = clamp(q.x, -HX + .3, HX - .15); q.z = clamp(q.z, -HZ + .5, HZ - .5); }
-  go(m, type); if (more) Object.assign(re, more); if (m.user != null) m.setCtl(t === m.user ? taker : type === 'penalty' ? K.i : S.useful(m, m.user, -1));
+  go(m, type); if (more) Object.assign(re, more); m.each(u => m.setCtl(t === u ? taker : type === 'penalty' ? K.i : S.useful(m, u, -1)));
 }
 /* Where the taker waits before his run */
 function stand(m, r) { const s = m.dirs[r.team], x = r.x, z = r.z; if (r.type === 'throw') return { x, z: z + sign(z) * .12, f: z > 0 ? PI : 0 }; let a; if (r.type === 'corner') a = ang(s * (HX - 9) - x, -z); else if (r.type === 'goalkick') a = s > 0 ? PI / 2 : -PI / 2; else if (r.type === 'kickoff') a = s > 0 ? -PI / 2 : PI / 2; else a = ang(s * HX - x, -z); const back = r.type === 'kickoff' ? .5 : r.type === 'penalty' ? 2.1 : r.direct || r.type === 'corner' || r.type === 'goalkick' ? 1.6 : .7; return { x: x - sin(a) * back, z: z - cos(a) * back, f: a }; }
@@ -86,7 +86,7 @@ function restart(m) {
   const h = stand(m, r), d = hypot(p.x - h.x, p.z - h.z); r.at = h; if (r.placed && !p.act && d > 1 && r.t > (r.type === 'penalty' ? 4.2 : 5.2)) { /* he had too far to come: put him there, and tell the view so that it can cut */ p.x = h.x; p.z = h.z; p.vx = p.vz = 0; m.say('placed', { x: r.x, z: r.z, kind: r.type, i: p.i }); }
   if (r.type === 'throw' && r.placed && d < .8 && m.held !== p.i && !p.act) { m.held = p.i; b.owner = p.i; }
   if (!r.placed || d > .55 || r.t < r.min || p.act) return; r.ready = true; r.wait += DT;
-  const mine = m.user === r.team; if (mine) { if (r.want) { const w = r.want; r.want = null; take(m, w.what, w.power); } else if (r.wait > 4 && !m.charge) take(m); } else if (r.wait > (r.type === 'penalty' ? .9 : r.type === 'corner' ? .3 : .12) + m.lv[r.team].react * .35) take(m);
+  const mine = m.is(r.team); if (mine) { if (r.want) { const w = r.want; r.want = null; take(m, w.what, w.power); } else if (r.wait > 4 && !m.charge) take(m); } else if (r.wait > (r.type === 'penalty' ? .9 : r.type === 'corner' ? .3 : .12) + m.lv[r.team].react * .35) take(m);
 }
 rules.userTake = (m, what, power) => { const r = m.re; if (!r || r.team !== m.user || (m.players[r.taker].act && m.players[r.taker].act.k)) return; r.want = { what, power }; };
 /* Take it. Without a button the taker chooses for himself */
@@ -125,7 +125,7 @@ function goal(m, side) {
   const t = m.dirs[0] === side ? 0 : 1, b = m.ball, last = m.players[b.last], sh = m.shot && m.shot.team === t ? m.players[m.shot.i] : null, own = !sh && last.team !== t, p = sh || last, aid = !own && m.aid && m.aid.to === p.i && m.aid.from !== p.i ? m.aid.from : -1, pen = !!(m.shot && m.shot.pen);
   m.score[t]++; m.dead = true; m.goalBy = t; m.goalOf = { i: p.i, own, x: sign(b.x) * (HX - 5 - m.rnd() * 4), z: (p.z < 0 ? -1 : 1) * (HZ - 5) }; if (!own) { m.stats[t].onTarget += m.shot && m.shot.saved ? 0 : 1; if (!sh) m.stats[t].shots++; }
   m.scorers.push({ team: t, i: p.i, min: minute(m), own, pen, assist: aid, name: p.card.short || p.card.name }); m.say('goal', { team: t, i: p.i, assist: aid, own, pen, min: minute(m) }); m.say('whistle', { n: 1 }); if (own) p.rate -= .8; else { p.rate += pen ? .8 : 1.15; if (aid >= 0) m.players[aid].rate += .75; } for (const q of m.players) if (q.team !== t && (q.role === 'DF' || q.slot === 0)) q.rate -= .22;
-  m.stop++; b.owner = -1; m.held = -1; m.recv = -1; m.shot = null; m.passing = null; m.danger = null; m.aid = null; m.charge = null; m.buf = null; m.adv = null; go(m, 'goal'); if (m.user === t && !own) m.setCtl(p.i);
+  m.stop++; b.owner = -1; m.held = -1; m.recv = -1; m.shot = null; m.passing = null; m.danger = null; m.aid = null; m.each(() => { m.charge = null; m.buf = null; }); m.adv = null; go(m, 'goal'); if (m.is(t) && !own) m.setCtl(p.i);
 }
 /* The scorer runs to the corner, his friends run to him, and the others trudge back */
 function party(m, p) {
@@ -154,8 +154,8 @@ rules.touched = (m, p) => { const f = m.flag; if (!f) return false; if (p.team =
 /* The ball is under somebody's control */
 rules.gained = (m, p) => {
   const k = m.passing; if (k) { const f = m.players[k.from]; if (k.team === p.team) { if (p !== f) { m.stats[k.team].passesOk++; f.rate += .013; m.aid = { from: f.i, to: p.i }; } } else { f.rate -= .035; p.rate += .05; m.aid = null; } m.passing = null; } else if (m.aid && m.players[m.aid.to].team !== p.team) m.aid = null; else if (m.aid && m.aid.to !== p.i) m.aid = null;
-  if (m.shot && m.n - m.shot.n > 12) m.shot = null; if (m.user == null) return; if (p.team === m.user) { m.setCtl(p.i); m.charge = m.charge && m.n - m.charge.n < 90 ? m.charge : null; return; }
-  m.charge = null; m.buf = null; const c = m.players[m.ctl], i = S.useful(m, m.user, -1); if (i >= 0 && (m.lost !== m.kickN && (!c || c.slot === 0 || dist(c, p) > 7) || dist(c, p) > 15) && m.n > m.hand) m.setCtl(i); m.lost = m.kickN;
+  if (m.shot && m.n - m.shot.n > 12) m.shot = null; m.each(u => { if (p.team === u) { m.setCtl(p.i); m.charge = m.charge && m.n - m.charge.n < 90 ? m.charge : null; return; }
+  m.charge = null; m.buf = null; const c = m.players[m.ctl], i = S.useful(m, u, -1); if (i >= 0 && (m.lost !== m.kickN && (!c || c.slot === 0 || dist(c, p) > 7) || dist(c, p) > 15) && m.n > m.hand) m.setCtl(i); m.lost = m.kickN; });
 };
 /* A foul: he goes down, and the referee waits a moment to see whether his side keeps the ball */
 rules.foul = (m, p, o, slide, behind) => {
@@ -166,7 +166,7 @@ function advantage(m) {
   const a = m.adv, b = m.ball, o = b.owner >= 0 ? m.players[b.owner] : null, T = (m.n - a.n) * DT, good = o && o.team === a.team && m.dirs[o.team] * o.x > -5 && pressure(m, o) < .4; if (!a.box && a.card !== 'red' && T < .75 && !(o && o.team !== a.team)) return; m.adv = null; const p = m.players[a.by]; let card = a.card;
   if (card === 'yellow') { m.stats[p.team].yellow++; p.rate -= .3; if (++p.yellow > 1) card = 'red'; } if (card === 'red') { m.stats[p.team].red++; p.rate -= 1.5; }
   m.say('foul', { i: a.by, on: a.on, x: a.x, z: a.z, card, second: card === 'red' && p.yellow > 1, adv: !!(good && !a.box && card !== 'red') }); if (good && !a.box && card !== 'red') return; m.say('whistle', { n: 1 }); m.setpiece = 0;
-  if (card === 'red') { p.off = true; p.act = null; p.x = 0; p.z = -HZ - 3.4; p.vx = p.vz = p.speed = 0; p.y = 0; if (m.ctl === p.i) m.ctl = -1; }
+  if (card === 'red') { p.off = true; p.act = null; p.x = 0; p.z = -HZ - 3.4; p.vx = p.vz = p.speed = 0; p.y = 0; m.each(() => { if (m.ctl === p.i) m.ctl = -1; }); }
   if (a.box) { const s = m.dirs[a.team]; m.say('penalty', { team: a.team }); set(m, 'penalty', a.team, s * (HX - 11), 0); } else set(m, 'freekick', a.team, clamp(a.x, -HX + 5.5, HX - 5.5), clamp(a.z, -HZ + .8, HZ - .8));
 }
 /* Runs every step after the ball has moved */
@@ -188,16 +188,16 @@ rules.spot = (m, power) => {
   const s = m.dirs[t], sho = rate(p, 'sho'); let tz, ty, speed, over = 0; if (power != null) { const z = clamp(m.input.z, -1, 1); tz = z * 3.2; ty = .25 + min(power, .9) * 1.95; speed = 19 + power * 9; over = max(0, power - .9) / .1 * (.15 + .1 * m.difficulty); } else { tz = (m.rnd() < .46 ? -1 : m.rnd() < .85 ? 1 : 0) * (2.3 + m.rnd() * .8); ty = m.rnd() < .65 ? .25 + m.rnd() * .5 : 1 + m.rnd() * .9; speed = 21 + sho * 5; }
   m.ball.owner = -1; const A = S.startKick(m, p, { kind: 'shot', name: 'shoot', tx: s * HX, tz, ty, speed, over, calm: true, curl: 0, top: 6, power: power == null ? .7 : power, use: 'shoot', to: -1 }); runUp(A, .82);
   /* the keeper makes up his mind as the foot comes down */
-  const K = m.players[(1 - t) * 11], go = A.go; A.go = (m, p, A) => { go(m, p, A); S.foresee(m); m.fresh = false; FA.keeper.read(m); let z, h = .5 + m.rnd() * .9; if (m.user === K.team) { const q = m.input.z, l = abs(q); z = l < .3 ? 0 : sign(q) * 2.6; if (l >= .3 && m.danger && sign(m.danger.z) === sign(q)) { z = lerp(z, m.danger.z, .7); h = lerp(h, m.danger.y, .75); } } else { const read = m.rnd() < .03 + m.lv[K.team].d * .025, r = m.rnd(); z = read && m.danger ? m.danger.z : (r < .4 ? -1 : r < .8 ? 1 : 0) * (1.5 + m.rnd() * 1.5); if (read && m.danger) h = m.danger.y; } FA.keeper.guess(m, K, z, h); };
+  const K = m.players[(1 - t) * 11], go = A.go; A.go = (m, p, A) => { go(m, p, A); S.foresee(m); m.fresh = false; FA.keeper.read(m); let z, h = .5 + m.rnd() * .9; if (m.is(K.team)) { const q = m.input.z, l = abs(q); z = l < .3 ? 0 : sign(q) * 2.6; if (l >= .3 && m.danger && sign(m.danger.z) === sign(q)) { z = lerp(z, m.danger.z, .7); h = lerp(h, m.danger.y, .75); } } else { const read = m.rnd() < .03 + m.lv[K.team].d * .025, r = m.rnd(); z = read && m.danger ? m.danger.z : (r < .4 ? -1 : r < .8 ? 1 : 0) * (1.5 + m.rnd() * 1.5); if (read && m.danger) h = m.danger.y; } FA.keeper.guess(m, K, z, h); };
 };
 function shootout(m) { m.pens = { score: [0, 0], kicks: [[], []], turn: m.rnd() < .5 ? 0 : 1, first: 0, taker: -1, ready: false, hit: false, struck: 0, pos: m.players.map(p => ({ x: 0, z: 0 })), used: [0, 0], want: null }; m.pens.first = m.pens.turn; go(m, 'shootout'); m.say('shootout', {}); nextPen(m); }
 /* Put ball, taker and keeper in place. Everybody else waits by half way. The picture is expected to cut here */
 function nextPen(m) {
   const q = m.pens, t = q.turn, b = m.ball; m.dirs[t] = 1; m.dirs[1 - t] = -1; m.dead = true; m.inNet = false; m.held = -1; m.shot = m.danger = null; still(b); b.x = HX - 11; b.y = R; b.z = 0; b.owner = -1; m.fresh = true; q.ready = q.hit = false; q.struck = 0; q.want = null; m.st = 0; const list = mates(m, t).filter(p => !p.off).sort((a, b) => (b.slot ? rate(b, 'sho') : 0) - (a.slot ? rate(a, 'sho') : 0)); q.taker = list[q.used[t]++ % list.length].i;
-  m.players.forEach(p => { p.act = null; p.y = 0; p.down = false; p.vx = p.vz = p.speed = 0; p.settled = false; let x = (p.team ? 5 : -5) + (p.slot % 5) * .2, z = (p.slot - 5.5) * 1.05, f = PI / 2; if (p.i === q.taker) { x = b.x - 2.1; z = p.card.foot === 'L' ? -.5 : .5; } else if (p.slot === 0 && p.team !== t) { x = HX - .15; z = 0; f = -PI / 2; } else if (p.slot === 0) { x = HX - 9; z = 22; } if (p.off) { x = 0; z = -HZ - 3.4; } p.x = x; p.z = z; p.face = f; p.fr = 0; q.pos[p.i].x = x; q.pos[p.i].z = z; }); m.say('penready', { team: t, i: q.taker }); if (m.user != null) m.setCtl(t === m.user ? q.taker : (1 - t) * 11);
+  m.players.forEach(p => { p.act = null; p.y = 0; p.down = false; p.vx = p.vz = p.speed = 0; p.settled = false; let x = (p.team ? 5 : -5) + (p.slot % 5) * .2, z = (p.slot - 5.5) * 1.05, f = PI / 2; if (p.i === q.taker) { x = b.x - 2.1; z = p.card.foot === 'L' ? -.5 : .5; } else if (p.slot === 0 && p.team !== t) { x = HX - .15; z = 0; f = -PI / 2; } else if (p.slot === 0) { x = HX - 9; z = 22; } if (p.off) { x = 0; z = -HZ - 3.4; } p.x = x; p.z = z; p.face = f; p.fr = 0; q.pos[p.i].x = x; q.pos[p.i].z = z; }); m.say('penready', { team: t, i: q.taker }); m.each(u => m.setCtl(t === u ? q.taker : (1 - t) * 11));
 }
 function pens(m) {
-  const q = m.pens, T = m.st * DT, t = q.turn, mine = m.user === t; if (q.over) { if (T > q.over) end(m); return; }
+  const q = m.pens, T = m.st * DT, t = q.turn, mine = m.is(t); if (q.over) { if (T > q.over) end(m); return; }
   if (!q.struck) { q.ready = T > 1.1; if (m.shot) { q.struck = m.st; return; } if (q.ready && !m.players[q.taker].act) { if (mine) { if (q.want) { const w = q.want; q.want = null; rules.spot(m, w.power); } else if (T > 5.2 && !m.charge) rules.spot(m, null); } else if (T > 1.9) rules.spot(m, null); } return; }
   const gone = (m.st - q.struck) * DT, b = m.ball, out = abs(b.x) > HX + .3 && !m.inNet; if (!q.done) { if (q.hit || gone > 1.6 || out || (m.shot && m.shot.saved && gone > .8)) { q.done = m.st; q.kicks[t].push(q.hit); if (q.hit) { q.score[t]++; m.say('goal', { team: t, i: q.taker, assist: -1, own: false, pen: true, shootout: true }); act(m, m.players[q.taker], 'celebrate', 0, 1.4, { move: stop }); } else { if (!(m.shot && m.shot.saved)) m.say('miss', { i: q.taker, near: true }); act(m, m.players[q.taker], 'sad', 0, 1.6, { move: stop }); } } return; }
   if ((m.st - q.done) * DT < 1.6) return; q.done = 0; const [a, c] = q.score, na = q.kicks[0].length, nc = q.kicks[1].length, la = max(0, 5 - na), lc = max(0, 5 - nc), won = na >= 5 && nc >= 5 ? na === nc && a !== c : a > c + lc || c > a + la; if (won) { q.over = .4; m.st = 0; return; } q.turn = 1 - t; nextPen(m);

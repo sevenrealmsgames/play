@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Boots of the Muddy Meadow</title><meta name="theme-color" content="#8fbf78">
+<title>Boots of the Muddy Meadow</title><link rel="icon" href="tab.png"><meta name="theme-color" content="#8fbf78">
 <style>
 @font-face{font-family:Marcellus;src:url(../fonts/marcellus-400.woff2) format("woff2");font-display:block}
 @font-face{font-family:Atkinson;font-weight:400;src:url(../fonts/atkinson-hyperlegible-400.woff2) format("woff2");font-display:swap}
@@ -29,7 +29,9 @@ h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.04;margi
 #play{position:fixed;inset:0;display:flex;flex-direction:column}
 #hud{flex:none;display:flex;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));min-height:60px}
 #hud button{flex:none;width:48px;height:48px;padding:0;border-radius:50%;border:3px solid var(--ink);background:none;display:grid;place-items:center}
-#hud svg,#snd0 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#mus{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:3;width:48px;height:48px;padding:0;border-radius:50%;border:3px solid var(--ink);background:var(--bg);display:grid;place-items:center}
+@media(max-width:560px){#mus{top:max(8px,env(safe-area-inset-top));right:10px}}
+#hud svg,#mus svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #say{flex:1;min-width:0;text-align:center;font-weight:700;line-height:1.2;font-size:clamp(16px,2.2vw,20px);max-height:2.5em;overflow:hidden}
 #score{flex:none;min-width:48px;text-align:right;font-weight:700;font-size:20px;white-space:nowrap}
 #field{flex:1;min-height:0;position:relative}
@@ -57,6 +59,29 @@ h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.04;margi
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <!-- saved under mini.boots. ; the first screen is #title ("title") -->
+<script>SONGS_AT='../fa27/sound/songs/'</script><script>
+// The music in the mini games: the songs of FA 27 at the same moments. Hella Bumps on the first screen, Funky House and Vengeance Electro in turn while
+// playing, Smoke after a win. Where each song goes round, and how loud it is, stands in its own file. All four are CC0: free for anybody to use for anything.
+//   Songs.play('menu'), 'game', 'win' or null for quiet; asking again for what is already playing changes nothing.   Songs.set(true or false) turns it on or off.
+// A song is fetched when it is first wanted. Nothing sounds before the first press (browsers insist on that) or while the page is hidden. Without its file a game is
+// simply quiet. SONGS_AT says where the files are: the platform points it at FA 27's own copy, so they are never kept twice.
+const Songs=(()=>{
+ const LIST={menu:['hella'],game:['funky','vengeance'],win:['smoke']},turn={},files={},ready=[],VOL=.6;let c,out,on=true,want=null,now=null,id='',touched=false;
+ const loud=()=>on?VOL*(want==='game'?.36:.5):0,level=()=>out&&out.gain.setTargetAtTime(loud(),c.currentTime,.1);   // while playing, the game's own sounds come first
+ const wake=()=>{if(!c){const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;c=new A({latencyHint:'playback'});out=c.createGain();out.gain.value=loud();out.connect(c.destination)}if(c.state!=='running'&&!document.hidden)c.resume().catch(()=>{});return true};
+ // the file is a script that holds the MP3 as text: that also works inside the apps
+ const file=n=>files[n]||=new Promise((ok,no)=>{window.ST||={};const s=document.createElement('script');s.src=(window.SONGS_AT||'../kit/songs/')+n+'.js';s.onload=()=>{s.remove();const q=ST.SONGS&&ST.SONGS[n];q?ok(q):no(Error(n))};s.onerror=()=>{s.remove();delete files[n];no(Error(n))};document.head.append(s)});
+ // a song ready to play takes a lot of memory, so only the last two are kept
+ const song=n=>{let r=ready.find(r=>r.n===n);if(!r){r={n,b:file(n).then(async q=>{const b=await c.decodeAudioData(Uint8Array.from(atob(q.s),x=>x.charCodeAt(0)).buffer);return{q,b}})};r.b.catch(()=>{const i=ready.indexOf(r);if(i>=0)ready.splice(i,1)})}else ready.splice(ready.indexOf(r),1);ready.push(r);if(ready.length>2)ready.shift();return r.b};
+ const hush=()=>{const o=now;now=null;if(o&&o.g){o.g.gain.cancelScheduledValues(c.currentTime);o.g.gain.setTargetAtTime(0,c.currentTime,.3);setTimeout(()=>{o.s.stop();o.g.disconnect()},1500)}};
+ const start=()=>{hush();if(!want||!on||!touched||!wake())return;const me=now={};level();
+  song(id).then(({q,b})=>{if(now!==me)return;const s=c.createBufferSource(),v=c.createGain();s.buffer=b;s.loop=true;s.loopStart=q.from;s.loopEnd=Math.min(q.to,b.duration);v.gain.setValueAtTime(0,c.currentTime);v.gain.linearRampToValueAtTime(q.v,c.currentTime+.5);s.connect(v).connect(out);s.start(0,q.go);me.s=s;me.g=v}).catch(()=>{if(now===me)now=null})};
+ const play=kind=>{if(kind===want)return;want=kind;if(!kind)return hush();const l=LIST[kind];turn[kind]=((turn[kind]??-1)+1)%l.length;id=l[turn[kind]];start()};
+ const set=v=>{if(v===on)return;on=v;level();v?start():hush()};
+ for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,()=>{if(!touched){touched=true;if(!now)start()}else if(c&&c.state!=='running'&&now)wake()},{capture:true,passive:true});
+ document.addEventListener('visibilitychange',()=>{if(c)document.hidden?c.suspend().catch(()=>{}):now&&wake()});addEventListener('pageshow',e=>e.persisted&&c&&now&&wake());
+ return{play,set,get now(){return now&&now.g?id:''},get want(){return want}}})();
+</script>
 <script>
 // What every mini game shares: the title screen, the bar at the top, the results card, sound, saving, and a stage to draw on.
 // A game calls K.game({...}) once. The stage has its own size (W x H) and always fits the screen; K.view says how much more can be seen.
@@ -78,18 +103,21 @@ const K=(()=>{
  const tune=(l,step=.1,o={})=>l.forEach((f,i)=>f&&tone(f,o.d||.22,{...o,at:i*step}));
  const snd={tone,hiss,tune,pop:()=>{const k=.92+Math.random()*.16;tone(420*k,.09,{to:760*k})},tick:()=>tone(900,.04,{vol:.07}),thud:()=>{tone(118+Math.random()*26,.18,{to:60,vol:.3});hiss(.09,500)},ding:()=>tune([880,1320],.07),coin:()=>tune([988,1319],.06,{type:'square',vol:.05}),win:()=>tune([523,659,784,1047,784,1047],.11),lose:()=>tune([392,370,349,220],.17,{type:'sawtooth',vol:.07,d:.24}),boing:()=>tone(160,.35,{to:520,type:'sine',vol:.25}),quack:()=>tune([330,280],.09,{type:'sawtooth',vol:.08,d:.1}),whoosh:()=>hiss(.28,1600,{type:'bandpass'}),parp:()=>tone(150,.4,{to:95,type:'sawtooth',vol:.12})};
  // ---- the page ----
- const icon={home:'<path d="M11 4 5 12l6 8M5 12h15"/>',on:'<path d="M4 9.5v5h4l5 4.5V5L8 9.5zM17 8.5q3 3.5 0 7M19.5 5.5q5 6.5 0 13"/>',off:'<path d="M4 9.5v5h4l5 4.5V5L8 9.5zM17 9l5 6M22 9l-5 6"/>'},svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icon[n]}</svg>`;
+ const icon={home:'<path d="M11 4 5 12l6 8M5 12h15"/>',on:'<path d="M4 9.5v5h4l5 4.5V5L8 9.5zM17 8.5q3 3.5 0 7M19.5 5.5q5 6.5 0 13"/>',off:'<path d="M4 9.5v5h4l5 4.5V5L8 9.5zM17 9l5 6M22 9l-5 6"/>',note:'<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',quiet:'<path d="M9 17.5V5.5l10-2v12M3.5 3l17 18"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>'},svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icon[n]}</svg>`;
  function shell(){const c=D.colours;for(const[k,v]of Object.entries({bg:c.bg,ink:c.ink,card:c.card||'#fff',cardink:c.cardink||'#2a1a20'}))document.documentElement.style.setProperty('--'+k,v);
-  document.body.insertAdjacentHTML('afterbegin',`<section id="title"><img src="scene.webp" alt=""><div><h1>${D.name}</h1><p class="hook">${D.hook}</p><ul class="how">${D.how.map(h=>`<li>${h}</li>`).join('')}</ul><p class="best" id="best"></p><div class="go" id="go"></div><p class="up">Best with your phone held upright.</p></div></section>
+  document.body.insertAdjacentHTML('afterbegin',`<section id="title"><button type="button" id="mus"></button><img src="scene.webp" alt=""><div><h1>${D.name}</h1><p class="hook">${D.hook}</p><ul class="how">${D.how.map(h=>`<li>${h}</li>`).join('')}</ul><p class="best" id="best"></p><div class="go" id="go"></div><p class="up">Best with your phone held upright.</p></div></section>
 <section id="play" hidden><div id="hud"><button type="button" id="home" aria-label="Back to the start">${svg('home')}</button><div id="say" role="status"></div><div id="score"></div><button type="button" id="snd"></button></div><div id="field"><canvas id="cv" aria-label="${D.name}"></canvas></div><div id="bar"></div></section><section id="card" role="dialog" aria-modal="true" aria-labelledby="ch" hidden></section>`);
   cv=$('cv');g=cv.getContext('2d');$('home').onclick=home;$('snd').onclick=()=>{muted=!muted;put(D.key+'sound',muted?'off':'on');face();snd.pop()};
-  const face=()=>{$('snd').innerHTML=svg(muted?'off':'on');$('snd').setAttribute('aria-label',muted?'Turn the sound on':'Turn the sound off')};muted=read(D.key+'sound')==='off';face();
+  // the music has a button of its own on the first screen: one choice for all the mini games. The speaker, while playing, silences everything
+  $('mus').onclick=()=>{const go=muted||read('mini.music')==='off';put('mini.music',go?'on':'off');if(go&&muted){muted=false;put(D.key+'sound','on')}face()};
+  const face=()=>{$('snd').innerHTML=svg(muted?'off':'on');$('snd').setAttribute('aria-label',muted?'Turn the sound on':'Turn the sound off');const m=!muted&&read('mini.music')!=='off';$('mus').innerHTML=svg(m?'note':'quiet');$('mus').setAttribute('aria-label',m?'Turn the music off':'Turn the music on');Songs.set(m)};muted=read(D.key+'sound')==='off';face();Songs.play('menu');
   $('go').append(...opening())}
  const button=(b,main)=>{const e=document.createElement('button');e.type='button';e.className='btn'+(main?' main':'');e.textContent=b.t;if(b.off)e.disabled=true;e.onclick=()=>{audio();b.go(e)};return e};
  const bar=(l=[])=>{$('bar').replaceChildren(...l.map(b=>button(b,b.main)));size()};
  const say=t=>{if($('say').textContent!==t)$('say').textContent=t},score=t=>{$('score').textContent=t};
- function play(){$('card').hidden=true;$('title').hidden=true;$('play').hidden=false;size();if(!on){on=true;then=performance.now();requestAnimationFrame(tick)}}
- function home(){on=false;bits=[];$('card').hidden=true;$('play').hidden=true;$('title').hidden=false;D.left&&D.left();$('go').replaceChildren(...opening());$('go').firstChild.focus({preventScroll:true})}
+ const won=()=>{snd.win();Songs.play('win')};   // the end of a game that went well; a goal along the way is only snd.win()
+ function play(){Songs.play('game');$('card').hidden=true;$('title').hidden=true;$('play').hidden=false;size();if(!on){on=true;then=performance.now();requestAnimationFrame(tick)}}
+ function home(){Songs.play('menu');on=false;bits=[];$('card').hidden=true;$('play').hidden=true;$('title').hidden=false;D.left&&D.left();$('go').replaceChildren(...opening());$('go').firstChild.focus({preventScroll:true})}
  // a results card: heading, words (may hold markup we wrote ourselves) and buttons
  function card(h,html,l){const d=document.createElement('div');d.innerHTML=`<h2 id="ch">${h}</h2>${html}${fresh_.map(t=>`<p class="tro">${cup}<span>New trophy: <b>${t[1]}</b></span></p>`).join('')}`;if(fresh_.length)tune([784,988,1175,1568],.09,{vol:.09,at:.5});fresh_=[];const go=document.createElement('div');go.className='go';go.append(...l.map((b,i)=>button({...b,go:e=>{if(b.keep)return b.go(e);$('card').hidden=true;b.go()}},i===0)));d.append(go);$('card').replaceChildren(d);$('card').hidden=false;go.firstChild.focus({preventScroll:true})}
  // ---- trophies: five for each game. A new one is told on the next card, so it never gets in the way of playing ----
@@ -126,7 +154,7 @@ const K=(()=>{
  const today=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,27))/864e5)};   // a whole number that goes up at midnight, wherever the player is
  // the same words about a lady: he, his and him become she and her
  const she=t=>t.replace(/\bHe\b/g,'She').replace(/\bhe\b/g,'she').replace(/\bHis\b/g,'Her').replace(/\b(his|him)\b/g,'her').replace(/\bhimself\b/g,'herself');
- return{game,play,she,trophy,send,home,card,bar,say,score,save,label,snd,burst,float,text,lines,bubble,stamp,art,load,view,today,calm,step:s=>step(s),shake:(t=1)=>{shakeT=t},get g(){return g},point:c=>{g=c},data,frozen:false,speed:1,$}})();
+ return{game,play,won,she,trophy,send,home,card,bar,say,score,save,label,snd,burst,float,text,lines,bubble,stamp,art,load,view,today,calm,step:s=>step(s),shake:(t=1)=>{shakeT=t},get g(){return g},point:c=>{g=c},data,frozen:false,speed:1,$}})();
 </script>
 <script>
 // The villagers, who turn up in more than one game. A head is drawn round 0,0 and is about 60 wide.
@@ -176,7 +204,7 @@ function next(){if(S.go>=GOES){return end()}const e=step(S),P=i=>[SPOT[i][1],SPO
  else{const lost=e.k==='lost';say={at:P(e.from),x:lost?any(['Oops.','It bounced off a cowpat.','They tackled me! With a cake!']):nm(e.by)+' '+SULK,c:'#ffd6cc'};if(!lost)flash={e:[e.from,nb(e.from)[0]],t:1};K.snd.quack();ball.fx=ball.x;ball.fy=ball.y;ball.k=0;ball.sp=2.6;ball.tx=300+(Math.random()-.5)*120;ball.ty=e.then==='them'?742:SPOT[0][2]+50;tickT=e.then==='them'?2:1.5;if(e.then==='them')setTimeout(()=>{if(phase!=='play')return;K.snd.lose();K.float(opp[0]+' score',300,420,'#33231a',36);K.score(S.us+' – '+S.them)},650);setTimeout(()=>{if(phase==='play')put(0)},e.then==='them'?1300:900)}}
 function end(){phase='end';K.score(S.us+' – '+S.them);over=true;K.snd.tune([880,880,1175],.2);const d=K.data,w=S.us-S.them,p=w>0?3:w?0:1;d.pts+=p;d.game++;d.wins+=w>0?1:0;if(w>0){K.trophy('win');if(EDGE.some(([a,b])=>rel(S.l[a],S.l[b])===2))K.trophy('love');if(!S.them)K.trophy('clean')}if(w<0&&opp[0]==='The Geese')K.trophy('goose');const last=d.game%7===0,cup=last&&d.pts>=12;const pts=d.pts;if(last){if(cup){d.cups++;K.trophy('cup')}d.pts=0}K.save();K.label(d.cups?d.cups+(d.cups>1?' cups, ':' cup, ')+d.wins+' wins':d.wins+(d.wins===1?' win':' wins'));if(w>0)K.burst(300,300,60);
  const words=w>0?['The whole village is hoarse.','You’ve been given a ham.','The goose did a lap of honour.']:w?['They were very good. And one was a goose.','There will be soup. There will be silence.','Everybody blames the puddle.']:['Everybody shook hands. Twice.','A draw. The vicar is thrilled.'];
- setTimeout(()=>K.card(w>0?'You won!':w?'You lost':'A draw',`<p class="big">${S.us} – ${S.them}</p><p>${words[Math.floor(Math.random()*words.length)]}</p>${last?`<p><b>${cup?'And you’ve won the Muddy Cup, with '+pts+' points!':'The season’s over: '+pts+' points. You needed 12 for the cup.'}</b></p>`:`<p>${pts} points after ${d.game%7} of 7 games.</p>`}`,[{t:'Back to the village',go:lift}]),1200)}
+ if(w>0)setTimeout(()=>Songs.play('win'),1200);setTimeout(()=>K.card(w>0?'You won!':w?'You lost':'A draw',`<p class="big">${S.us} – ${S.them}</p><p>${words[Math.floor(Math.random()*words.length)]}</p>${last?`<p><b>${cup?'And you’ve won the Muddy Cup, with '+pts+' points!':'The season’s over: '+pts+' points. You needed 12 for the cup.'}</b></p>`:`<p>${pts} points after ${d.game%7} of 7 games.</p>`}`,[{t:'Back to the village',go:lift}]),1200)}
 // between games: somebody shares a lift, and somebody else falls out
 function lift(){phase='lift';const r=dice(Math.random()*1e9),bad=IDS.flatMap((a,i)=>IDS.slice(i+1).map(b=>[a,b])),L=[...r.mix(bad.filter(([a,b])=>rel(a,b)<0)).slice(0,2),...r.mix(bad.filter(([a,b])=>rel(a,b)===0)).slice(0,1)];K.card('Who shares a lift home?',`<p>It’s a very small car. They’ll have to talk to each other.</p>`,L.map(([a,b])=>({t:nm(a)+' and '+nm(b)+(rel(a,b)<0?' (not speaking)':''),go:()=>{K.data.rel[key(a,b)]=rel(a,b)+(rel(a,b)<0&&Math.random()<.5?2:1);news([a,b])}})))}
 function news(p){const r=dice(Math.random()*1e9),[a,b]=p,now=rel(a,b),all=r.mix(IDS.flatMap((a,i)=>IDS.slice(i+1).map(b=>[a,b]))),row=all.find(([x,y])=>key(x,y)!==key(a,b)&&rel(x,y)>=0&&rel(x,y)<2),love=r()<.3&&all.find(([x,y])=>rel(x,y)===1&&FOLK[x].lady!==FOLK[y].lady&&key(x,y)!==key(...row)&&x!=='tom'&&y!=='tom');const bads=Object.values(K.data.rel).filter(v=>v<0).length;let txt=`<li><b>${nm(a)} and ${nm(b)}</b> ${now>0?'came back best of friends. They sang.':'are speaking again. Mostly about the car.'}</li>`;
@@ -210,7 +238,7 @@ window.T={bench,match,step,EDGE,rel,IDS,GOES,village,fast(){K.frozen=false;tickT
 <script>// Added to each game by tools/build.py: the way back to the choosing screen, on the game's own title screen. A game without one says in realms.json
 // where the button goes ("back"), and there it looks like that game's own buttons.
 // The Android app's Back button presses it too (#allgames).
-(()=>{const PLACE='#title',WHEN=null,plain=PLACE!=='#title'&&!WHEN,css=document.createElement('style');css.textContent=`#allgames{position:absolute;left:14px;top:max(14px,env(safe-area-inset-top));z-index:3;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px 4px 14px;border-radius:24px;border:2px solid #ffe6a699;background:#10131fd9;color:#f4efe4;font:700 18px/1.1 'Atkinson Hyperlegible',system-ui,sans-serif;box-shadow:0 4px 10px #0008;cursor:pointer}
+(()=>{const PLACE='#title',WHEN=null,plain=PLACE!=='#title'&&!WHEN,css=document.createElement('style');css.textContent=`#allgames{position:fixed;left:14px;top:max(14px,env(safe-area-inset-top));z-index:3;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px 4px 14px;border-radius:24px;border:2px solid #ffe6a699;background:#10131fd9;color:#f4efe4;font:700 18px/1.1 'Atkinson Hyperlegible',system-ui,sans-serif;box-shadow:0 4px 10px #0008;cursor:pointer}
 #allgames:hover{background:#262a50}#allgames svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:560px){#allgames{min-height:44px;font-size:16px;padding:4px 14px 4px 10px;left:10px;top:max(8px,env(safe-area-inset-top))}}`;if(plain)css.textContent='#allgames svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;margin-right:8px;vertical-align:-2px}';
  // the two soccer games draw their own screens: there the button shows only on the first screens (WHEN), where nothing else stands

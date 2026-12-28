@@ -1,4 +1,4 @@
-/* FA 27: the names players can have. Every list is "first names | family names" for one country, all made up by mixing.
+/* FA27 Ultimate Football: the names players can have. Every list is "first names | family names" for one country, all made up by mixing.
    No famous footballer's family name may go in here: tests/data.test.mjs holds the list it is checked against
    (it lives in the test so that no real footballer's name is in the game itself). */
 (function (root) { 'use strict'; const FA = root.FA = root.FA || {};
@@ -41,7 +41,8 @@
     EGY: 'Karim Omar Tarek Youssef Amr Hossam Seif Ziad|Abdelwahab Badrawi Eldessouki Ghoneim Helmy Mahfouz Naguib Shalaby Wahdan Zaghloul',
     JPN: 'Haruto Ren Sota Kaito Riku Daiki Yuma Takeru Shun Hayato Kenta|Amagawa Fujimori Hanazawa Isobe Kawabata Matsukaze Nishimori Onodera Sakurai Takahata Uemori Yoshimoto Kurosawa',
     KOR: 'Do-yun Ji-hoon Min-jae Seo-jun Tae-hyun Hyun-woo Jun-seo Woo-jin Si-woo|Baek Byeon Eom Geum Maeng Noh Pyo Seok Tak Yeon',
-    AUS: 'Lachlan Jarrod Cooper Riley Tyson Bailey Harrison Flynn|Ballantyne Coolidge Darlington Everingham Hollis Kirkwood Mackellar Rushworth Stanthorpe Winterbourne'
+    AUS: 'Lachlan Jarrod Cooper Riley Tyson Bailey Harrison Flynn|Ballantyne Coolidge Darlington Everingham Hollis Kirkwood Mackellar Rushworth Stanthorpe Winterbourne',
+    KHM: 'Vibol|Hor'
   };
   // Turned into { ENG:{ first:[..], last:[..] } }
   FA.names = Object.fromEntries(Object.entries(L).map(([k, v]) => { const [a, b] = v.split('|'); return [k, { first: a.split(' '), last: b.split(' ') }]; }));

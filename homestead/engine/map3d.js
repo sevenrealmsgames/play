@@ -72,6 +72,7 @@ function pickTier(){const mob=/Android|iPhone|iPad|Mobile/i.test(navigator.userA
 
 M3.init=function(o){opts=o;KIT=window.Board3D&&window.Board3D.kit;if(!KIT)return false;
  try{R=new T.WebGLRenderer({canvas:o.canvas,antialias:true,powerPreference:'high-performance'})}catch(e){console.warn('3D map off:',e.message);return false}
+ if(window.Quality3D)Quality3D.watch(o.canvas,{gone(){if(o.gone)o.gone()},fresh(){buildEnv();R.shadowMap.needsUpdate=true;kick()},back(){if(o.back)o.back()}});
  const QY=window.Quality3D;tier=QY?QY.tier:pickTier();R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
  R.shadowMap.enabled=tier>0;R.shadowMap.type=T.PCFShadowMap;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;
  scene=new T.Scene();scene.fog=new T.Fog(0xffffff,100,500);
@@ -102,7 +103,7 @@ function buildSky(){sky=new T.Mesh(new T.SphereGeometry(2000,32,16),new T.Shader
  fragmentShader:'uniform vec3 top;uniform vec3 hor;varying vec3 vP;void main(){float k=pow(clamp(vP.y,0.,1.),.55);gl_FragColor=vec4(mix(hor,top,k),1.);\n#include <colorspace_fragment>\n}'}));
  sky.renderOrder=-1;scene.add(sky)}
 
-function buildEnv(){const s=new T.Scene(),g=new T.SphereGeometry(10,24,12),col=[],c=new T.Color(),top=new T.Color(0x9cc8ff),hor=new T.Color(0xffe2b0),bot=new T.Color(0x6a5030),p=g.attributes.position;
+function buildEnv(){if(scene.environment)scene.environment.dispose();const s=new T.Scene(),g=new T.SphereGeometry(10,24,12),col=[],c=new T.Color(),top=new T.Color(0x9cc8ff),hor=new T.Color(0xffe2b0),bot=new T.Color(0x6a5030),p=g.attributes.position;
  for(let i=0;i<p.count;i++){const y=p.getY(i)/10;if(y>0)c.copy(hor).lerp(top,Math.pow(y,0.6));else c.copy(hor).lerp(bot,Math.min(1,-y*3));col.push(c.r,c.g,c.b)}
  g.setAttribute('color',new T.Float32BufferAttribute(col,3));s.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
  const sunM=new T.Mesh(new T.SphereGeometry(1.2,10,8),new T.MeshBasicMaterial({color:new T.Color(0xfff0c8).multiplyScalar(5)}));sunM.position.set(-5,6,3);s.add(sunM);
@@ -338,12 +339,15 @@ function pinOverlay(){const far=Math.min(scene.fog.far*0.8,260*zoom);if(!edgeR||
   if(o.clear==='edge'){const z=10000-Math.round(d*10);if(z!==o.z){o.el.style.zIndex=z;o.z=z}}if(o.clear){any=true;continue}o.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(3)})`;
  const z=10000-Math.round(d*10);if(z!==o.z){o.el.style.zIndex=z;o.z=z}}
  if(any)clearSigns();fadeNames()}
-// names that would lie on top of each other: the nearer one stays, the further one fades; names that ask for something always stay
+// names that would lie on top of each other: the nearer one stays, the further one fades. Names that ask for something always
+// stay: the further one is lifted, gently, until it stands clear above the nearer
 function fadeNames(){const lab=overlayItems.filter(o=>o.shown);if(lab.length<2)return;const kept=[];
  for(const o of lab)if(o.lab==null){o.can=!!o.el.querySelector('.can,.jvil,.jfoe');o.lab=!!o.el.querySelector('.vlab')}
  lab.sort((a,b)=>(b.can|0)-(a.can|0)||a.d-b.d);
  for(const o of lab){const r=boxOf(o);if(!r)continue;const dx=o.clear==='edge'?o.e||0:o.dx||0;r[0]+=dx;r[2]+=dx;if(o.dy){r[1]+=o.dy;r[3]+=o.dy}let hit=false;
   if(o.lab&&!o.can)for(const q of kept)if(r[0]<q[2]-4&&r[2]>q[0]+4&&r[1]<q[3]-3&&r[3]>q[1]+3){hit=true;break}
+  if(o.lab&&o.can){let up=0;for(let n=0;n<3;n++)for(const q of kept)if(r[0]<q[2]&&r[2]>q[0]&&r[1]-up<q[3]&&r[3]-up>q[1])up=r[3]-q[1]+3;if(up>70)up=0;
+   o.up=o.up==null?up:Math.abs(up-o.up)<.5?up:o.up+(up-o.up)*.15;r[1]-=up;r[3]-=up}
   if(hit!==!!o.hid){o.hid=hit;o.el.style.opacity=hit?'0':'';o.el.style.pointerEvents=hit?'none':''}if(!hit)kept.push(r)}}
 // labels with clear:'edge' are only pushed back inside the screen (and off the buttons down the right), so none is cut off.
 // signs (items with clear:1) step out of the way, on screen, of the level stones, the companion and the buttons down the right:
@@ -354,7 +358,7 @@ function clearSigns(){const busy=[];for(const o of overlayItems)if(o.shown&&o.lv
  if(token){_pv.copy(token.position).project(cam);if(_pv.z<1){const x=(_pv.x+1)/2*W,y=(1-_pv.y)/2*H;busy.push([x-34,y-60,x+34,y+10])}}
  const right=W-(edgeR>1?edgeR:84),hit=(a,m)=>busy.some(b=>a[0]<b[2]+m&&a[2]>b[0]-m&&a[1]<b[3]+m&&a[3]>b[1]-m)||a[2]>right||a[0]<4||a[1]<4;
  for(const o of overlayItems){if(!o.clear||!o.shown)continue;const b=boxOf(o);if(!b)continue;const at=(dx,dy)=>[b[0]+dx,b[1]+dy,b[2]+dx,b[3]+dy];
-  if(o.clear==='edge'){const e=b[2]>right?right-b[2]:b[0]<12?12-b[0]:0;o.e=e;o.el.style.transform=`translate(${(o.sx+e).toFixed(1)}px,${o.sy.toFixed(1)}px) scale(${o.k.toFixed(3)})`;continue}
+  if(o.clear==='edge'){const e=b[2]>right?right-b[2]:b[0]<12?12-b[0]:0;o.e=e;o.el.style.transform=`translate(${(o.sx+e).toFixed(1)}px,${(o.sy-(o.up||0)).toFixed(1)}px) scale(${o.k.toFixed(3)})`;continue}
   let pick=!hit(at(o.dx,o.dy),2)?[o.dx,o.dy]:null;
   // pushed in from a screen edge or the buttons, if that is all that is wrong
   if(!pick){const e=b[2]>right?right-b[2]:b[0]<4?4-b[0]:0;for(const[dx,dy]of SIGN_TRIES)if(!hit(at(dx+e,dy),6)){pick=[dx+e,dy];break}}

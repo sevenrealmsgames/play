@@ -1,4 +1,4 @@
-/* FA 27: goalkeepers. Where to stand, when to come out, how far a dive can reach, and what to do with the ball afterwards.
+/* FA27 Ultimate Football: goalkeepers. Where to stand, when to come out, how far a dive can reach, and what to do with the ball afterwards.
    A dive's dx is measured from where his feet are at the moment of contact, positive towards his own left; h is how high the hands are. */
 (function (root) { 'use strict'; const FA = root.FA = root.FA || {}, S = FA.sim, gk = FA.keeper = {};
 const { hypot, abs, min, max, sin, cos, sign } = Math, { HX, HZ, GW, GH, R, DT, clamp, lerp, ang, dist, rate, runTime, goTo, act } = S;
@@ -15,6 +15,22 @@ gk.read = m => {
 /* How far to the side he can have his hands, this long after pushing off */
 const reach = (m, p, t) => .62 + clamp((t - .1) * (4.5 + skill(p, 'div') * 1.3), 0, 1.72 + .62 * skill(p, 'div') + m.lv[p.team].keep * .8);
 const quick = (m, p) => clamp(.33 - .16 * skill(p, 'ref') - m.lv[p.team].keep * .55, .11, .4);
+/* A dive as a body really does it. One or two steps and a push off the near foot; in the air only gravity decides; then he lands on his side and slides a little.
+   Everything is measured from where he stood when he began: x along the dive, y the height of his hips, tilt how far he has tipped over. Used here and by js/moves.js */
+const LONG = 1.2, FALL = 9.8, LOW = [[.1, .27], [.5, .42], [1, .7], [1.5, .9], [2, 1.04], [2.45, 1.14]], ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+const plan = (side, h, c) => { const d = abs(side), H = clamp(h, .12, 2.45), floor = H < .6; let i = 0; while (i < LOW.length - 2 && H > LOW[i + 1][0]) i++; const [a0, b0] = LOW[i], [a1, b1] = LOW[i + 1], y = lerp(b0, b1, clamp((H - a0) / (a1 - a0), 0, 1));
+  let tilt = Math.acos(clamp((H - y) / LONG, -.1, 1)); tilt = min(tilt, max(floor ? 1 : .3, Math.asin(clamp((d - .1) / LONG, 0, 1)))); const x = max(.02, d - LONG * sin(tilt)), leap = d < .8 && H > 1.7, air = floor ? .06 : min(.26, c * .5), up = floor ? y : .74, vy = floor ? 0 : clamp((y - up) / air - FALL / 2 * air, -1.6, 1.4), vx = min(floor ? 1.5 : 2.6, x * .45 / air), down = leap ? .86 : .2, t = (vy + Math.sqrt(vy * vy + 2 * FALL * max(0, y - down))) / FALL;
+  return { c, x, y, tilt, leap, floor, air, up: y - vy * air - FALL / 2 * air * air, off: c - air, vx: leap ? vx * .4 : vx, vy, down, land: c + t, end: x + (leap ? vx * .4 : vx) * (t + .1), s: sign(side) || 1 }; };
+gk.flight = A => A.f || (A.f = plan(A.side, A.h, A.contact));
+gk.body = (A, t, o = {}) => { const f = gk.flight(A), u = t - f.c, x0 = f.x * .55; if (t < f.off) { const k = t / f.off; o.x = x0 * k * k; o.y = f.floor ? lerp(.88, f.up, ease(k)) : k < .6 ? lerp(.88, .68, ease(k / .6)) : lerp(.68, f.up, ease((k - .6) / .4)); o.tilt = f.tilt * .5 * k * k; }
+  else if (u < 0) { const k = 1 + u / f.air; o.x = lerp(x0, f.x, k); o.y = f.y + f.vy * u - FALL / 2 * u * u; o.tilt = lerp(f.tilt * .5, f.tilt, ease(k)); }
+  else { const k = clamp(u / max(.05, f.land - f.c), 0, 1), s = clamp((t - f.land) / .2, 0, 1); o.x = min(f.end, f.x + f.vx * min(u, f.land - f.c) + f.vx * .1 * s * (2 - s)); o.y = max(f.down, f.y + f.vy * u - FALL / 2 * u * u); o.tilt = f.leap ? f.tilt * (1 - k) : lerp(f.tilt, 1.6, ease(k)); if (f.leap && t > f.land) o.y = f.down - .12 * sin(PI * clamp((t - f.land) / .3, 0, 1)); } return o; };
+const { PI } = Math, bd = {};
+/* the ball in his hands on the way down: at arm's length first, then hugged to the chest */
+gk.grasp = (p, A) => { const o = gk.body(A, A.t, bd), f = A.f, r = lerp(LONG, .5, ease((A.t - f.c) / max(.12, f.land - f.c + .12))), l = f.s * (o.x + r * sin(o.tilt)), n = .06 + .2 * ease((A.t - f.c) / .3), lx = cos(A.way), lz = -sin(A.way); return { x: A.from.x + lx * l + sin(A.way) * n, y: max(.16, o.y + r * Math.cos(o.tilt)), z: A.from.z + lz * l + cos(A.way) * n }; };
+/* his feet follow the body to where it comes down, and that is where he gets up */
+const after = (m, p, A) => { const f = gk.flight(A), l = f.s * f.end, r = max(.12, f.land + .15 - A.t), X = A.from.x + cos(A.way) * l - p.x, Z = A.from.z - sin(A.way) * l - p.z, v = hypot(X, Z), k = v > 1e-3 ? min(v / r, 3.4) / v : 0; p.wx = X * k; p.wz = Z * k; p.wf = p.face; };
+const rise = (m, p, A) => { if (A.f.leap) return; p.y = 0; p.down = true; act(m, p, 'getup', 0, .8, { keeper: true, side: A.side, caught: m.held === p.i, move: (m, p) => { p.wx = p.vx * .7; p.wz = p.vz * .7; p.wf = m.held === p.i ? p.face : null; if (p.act.t > .5) p.down = false; } }); };
 /* Get in the way of a ball that is going in. Gives back true while he is busy with it */
 function save(m, p) {
   const D = m.danger, s = sign(own(m, p)); if (!D || D.side !== s || m.held >= 0) return false; const left = (D.n - m.n) * DT; if (left < -.05) return false;
@@ -27,9 +43,10 @@ function save(m, p) {
   if (best.t > .5) { goTo(m, p, best.x + (own(m, p) - best.x) * .1, clamp(best.z, -3.4, 3.4), 6, S.toBall(m, p)); return true; }
   if (v > 1.75 && best.l > 2) { p.wx = p.wz = 0; p.wf = S.toBall(m, p); return true; }
   const sx = best.x - p.x, sz = best.z - p.z, side = sx * lx + sz * lz, dive = abs(side) > .75 || (best.y < .45 && abs(side) > .5) || best.y > 2.25, travel = dive ? clamp(abs(side) - 1.95, 0, 1) + min(.32 * abs(side), .5 * 6 * best.t * best.t) : abs(side) * .8, dx = side - sign(side) * travel;
-  act(m, p, dive ? 'gk_dive' : best.t < .3 || best.y < .7 ? 'gk_block' : 'gk_catch', max(.08, best.t), max(.08, best.t) + (dive ? .75 : .4), { dx, h: best.y, foot: 'R', at: null, ratio: v, side, go: handsOn, end: { x: p.x + lx * sign(side) * travel, z: p.z + lz * sign(side) * travel }, block: true,
-    move: (m, p, A) => { if (!A.done) { const r = max(.05, A.contact - A.t); p.wx = (A.end.x - p.x) / r; p.wz = (A.end.z - p.z) / r; } else { p.wx = p.vx * .86; p.wz = p.vz * .86; if (dive) p.down = true; } p.wf = p.face; if (dive) p.y = A.h > 1.1 ? min(.55, (A.h - 1.1) * .55) * sin(clamp(A.t / A.contact, 0, 1) * 1.57) * (A.done ? max(0, 1 - (A.t - A.contact) * 3) : 1) : 0; },
-    then: dive ? (m, p) => { p.y = 0; p.down = true; act(m, p, 'getup', 0, .5, { move: (m, p) => { p.wx = p.wz = 0; p.wf = null; } }); } : null });
+  const f = dive ? plan(side, best.y, max(.08, best.t)) : null;
+  act(m, p, dive ? 'gk_dive' : best.t < .3 || best.y < .7 ? 'gk_block' : 'gk_catch', max(.08, best.t), dive ? f.land + (f.leap ? .3 : .25) : max(.08, best.t) + .4, { from: { x: p.x, z: p.z }, way: p.face, f, dx, h: best.y, foot: 'R', at: null, aim: { x: best.x, y: best.y, z: best.z }, ratio: v, side, go: handsOn, end: { x: p.x + lx * sign(side) * travel, z: p.z + lz * sign(side) * travel }, block: true,
+    move: (m, p, A) => { if (!A.done) { const r = max(.05, A.contact - A.t); p.wx = (A.end.x - p.x) / r; p.wz = (A.end.z - p.z) / r; } else if (dive) { after(m, p, A); p.down = !f.leap; } else { p.wx = p.vx * .86; p.wz = p.vz * .86; } p.wf = p.face; },
+    then: dive ? rise : null });
   return true;
 }
 /* The moment the hands get there: hold it, push it away, or not quite */
@@ -38,7 +55,7 @@ function handsOn(m, p, A) {
   const v = hypot(b.vx, b.vy, b.vz), ok = clamp(1.24 - .42 * A.ratio * A.ratio - max(0, v - 21) * .011 + (skill(p, 'ref') - .75) * .5 + m.lv[p.team].keep, .02, .97); if (A.ratio > 1.12 || m.rnd() > ok) return;
   if (FA.rules.touched(m, p)) return; const shot = m.shot && m.shot.team !== p.team && m.danger && m.danger.on; if (shot) { m.stats[p.team].saves++; m.stats[m.shot.team].onTarget++; m.players[m.shot.i].rate += .12; p.rate += .28 + .2 * A.ratio; }
   const firm = clamp(1.02 - A.ratio * .5 - max(0, v - 14) * .05 + (skill(p, 'han') - .75) * .8, .04, .97); b.last = p.i; m.fresh = true; m.recv = -1; m.passing = null; m.danger = null;
-  if (m.rnd() < firm) { m.shot = null; keep(m, p); m.say('save', { i: p.i, kind: 'catch', easy: !shot }); return; }
+  if (m.rnd() < firm) { m.shot = null; A.caught = true; keep(m, p); m.say('save', { i: p.i, kind: 'catch', easy: !shot }); return; }
   const s = m.dirs[p.team], w = sign(A.side) || 1, high = b.y > 1.65; if (m.shot) m.shot.saved = true;
   if (high && m.rnd() < .7 || A.ratio > .8 && abs(b.z) > 2.2) { b.vx *= .55; b.vz = b.vz * .5 + lz * w * (3 + m.rnd() * 3); b.vy = high ? 3.4 + m.rnd() * 1.5 : 1 + m.rnd(); m.say('save', { i: p.i, kind: 'tip' }); }
   else { const out = 3.5 + m.rnd() * 5, wide = 5 + m.rnd() * 4; b.vx = s * out; b.vz = lz * w * wide; b.vy = .8 + m.rnd() * 2.2; m.say('save', { i: p.i, kind: 'parry' }); }
@@ -81,10 +98,10 @@ gk.act = (m, p) => {
 };
 /* Penalties: go one way as the ball is struck. dz: how far across the goal, h: how high */
 gk.guess = (m, p, dz, h) => {
-  const D = m.danger, t = clamp(D ? (D.n - m.n) * DT - .05 : .5, .22, .8), lz = -sin(p.face) || 1, stay = abs(dz) < .5, trip = stay ? 0 : sign(dz) * min(abs(dz) * .4, 1.1);
-  act(m, p, stay ? 'gk_block' : 'gk_dive', t, t + .8, { dx: (dz - trip) / lz, h, side: dz / lz, ratio: .8, block: true, end: { x: p.x + m.dirs[p.team] * .55, z: p.z + trip }, move: (m, p, A) => { if (!A.done) { const r = max(.05, A.contact - A.t); p.wx = (A.end.x - p.x) / r; p.wz = (A.end.z - p.z) / r; } else { p.wx = p.wz = 0; p.down = !stay; } p.wf = p.face; },
+  const D = m.danger, t = clamp(D ? (D.n - m.n) * DT - .05 : .5, .22, .8), lz = -sin(p.face) || 1, stay = abs(dz) < .5, trip = stay ? 0 : sign(dz) * min(abs(dz) * .4, 1.1), f = stay ? null : plan(dz / lz, h, t);
+  act(m, p, stay ? 'gk_block' : 'gk_dive', t, stay ? t + .8 : f.land + .3, { from: { x: p.x, z: p.z }, way: p.face, f, dx: (dz - trip) / lz, h, side: dz / lz, aim: { x: p.x + m.dirs[p.team] * .55, y: h, z: p.z + dz }, ratio: .8, block: true, end: { x: p.x + m.dirs[p.team] * .55, z: p.z + trip }, move: (m, p, A) => { if (!A.done) { const r = max(.05, A.contact - A.t); p.wx = (A.end.x - p.x) / r; p.wz = (A.end.z - p.z) / r; } else if (stay) p.wx = p.wz = 0; else { after(m, p, A); p.down = !f.leap; } p.wf = p.face; },
     go: (m, p, A) => { const b = m.ball, hz = p.z + lz * A.dx, near = abs(b.x - p.x) < 1.6 && abs(b.x) < HX; if (!near || abs(b.z - hz) > (stay ? .6 : .72) || abs(b.y - A.h) > .85 || m.rnd() > .6 + skill(p, 'ref') * .25 + m.lv[p.team].keep * .5) return; const v = hypot(b.vx, b.vz); m.stats[p.team].saves++; if (m.shot) { m.stats[m.shot.team].onTarget++; m.shot.saved = true; } p.rate += .8; b.last = p.i; m.fresh = true; m.danger = null; b.vx = m.dirs[p.team] * (3 + m.rnd() * 4); b.vz = lz * sign(A.dx || 1) * (4 + v * .15); b.vy = 1 + m.rnd() * 2; p.free = m.n + 40; m.say('save', { i: p.i, kind: 'parry', pen: true }); },
-    then: stay ? null : (m, p) => { p.down = true; act(m, p, 'getup', 0, .6, { move: (m, p) => { p.wx = p.wz = 0; } }); } });
+    then: stay ? null : rise });
 };
 gk.keep = keep; gk.inBox = inBox;
 })(typeof window !== 'undefined' ? window : globalThis);

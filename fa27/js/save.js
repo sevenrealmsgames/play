@@ -1,4 +1,4 @@
-/* FA 27: everything the game remembers on this phone, and the rules for coins, packs, season, cup, divisions and objectives.
+/* FA27 Ultimate Football: everything the game remembers on this phone, and the rules for coins, packs, season, cup, divisions and objectives.
    The save is plain data (ids and numbers) with a version. It is kept twice, so a broken copy never loses a collection,
    and the game still works when the browser refuses to store anything. */
 (function (root) { 'use strict'; const FA = root.FA = root.FA || {}, D = FA.data, S = FA.save = {};

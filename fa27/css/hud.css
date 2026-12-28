@@ -27,3 +27,10 @@
 #hud.watch .h-pad,#hud.watch .h-who,#hud.watch .h-stick{display:none}
 .h-stats .h-res small{font-size:.42em;color:#fff;letter-spacing:0}
 #hud.set .h-radar{opacity:0!important}
+/* tips for the trick moves */
+.h-tip{position:absolute;left:50%;top:calc(var(--st) + 3*var(--u) + max(38px,9.5*var(--u)));translate:-50% 0;display:flex;align-items:center;gap:calc(2.4*var(--u));padding:calc(1.4*var(--u)) calc(3.4*var(--u)) calc(1.4*var(--u)) calc(1.8*var(--u));background:#0a0c10e0;border-left:calc(1.2*var(--u)) solid var(--volt);opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}.h-tip.on{opacity:1;transform:none}.h-tip>div,.h-moves div{display:grid;gap:.12em}
+.h-tip small{font-size:max(12px,calc(3*var(--u)));line-height:1;font-weight:700;color:var(--volt)}.h-tip b,.h-moves b{font-size:max(18px,calc(5.4*var(--u)));line-height:1;font-weight:800}.h-tip span,.h-moves span{font-size:max(14px,calc(3.9*var(--u)));line-height:1.1;font-weight:600;opacity:.9}
+.h-tip.did{padding:calc(1.2*var(--u)) calc(3*var(--u));background:#0a0c10c0}.h-tip.did>div{display:flex;align-items:baseline;gap:.6em}.h-tip i{font-style:normal;font-weight:800;font-size:max(15px,calc(4.4*var(--u)));line-height:1;color:var(--volt)}
+.h-gl{width:max(46px,calc(14*var(--u)));height:max(46px,calc(14*var(--u)));flex:none;overflow:visible}.h-gl>circle{fill:#ffffff14;stroke:#fff8;stroke-width:3}.h-gl g{transform-origin:50px 50px;transition:transform .25s}.h-gl path{fill:none;stroke:#fff9;stroke-width:6}.h-gl .th{fill:var(--volt);stroke:var(--ink);stroke-width:3}
+.h-moves{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:calc(2.4*var(--u)) calc(4*var(--u))}.h-moves li{display:flex;align-items:center;gap:calc(2.4*var(--u))}.h-moves li.all{grid-column:1/-1}.h-menu .h-box.wide{width:min(calc(122*var(--u)),94%)}
+@media (prefers-reduced-motion:reduce){.h-tip,.h-gl g{transition:none}}

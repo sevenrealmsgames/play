@@ -136,7 +136,7 @@ ST.KEEPERS = [
 
 /* The seven celebrations: anyone can pick these after a goal */
 ST.CELEBS = [
-  { id: 'kneeslide', name: 'Knee slide' }, { id: 'coolhead', name: 'Rashford' }, { id: 'backflip', name: 'Moon backflip' }, { id: 'robot', name: 'Robot dance' },
+  { id: 'kneeslide', name: 'Knee slide' }, { id: 'coolhead', name: 'Cool head' }, { id: 'backflip', name: 'Moon backflip' }, { id: 'robot', name: 'Robot dance' },
   { id: 'rocket', name: 'Rocket run' }, { id: 'worm', name: 'Worm wiggle' }, { id: 'wave', name: 'Alien wave' }];
 
 ST.GRAVITY = {

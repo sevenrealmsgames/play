@@ -1,4 +1,4 @@
-/* FA 27: nations, clubs, kits, players and teams. Everything is invented and always comes out the same,
+/* FA27 Ultimate Football: nations, clubs, kits, players and teams. Everything is invented and always comes out the same,
    because it is generated from fixed seeds. Card ids are "club-number in its list": nor-00 .. nor-21, ico-00 .. ico-15.
    Never reorder CLUBS or change the order players are made in: saves and save codes point at them. */
 (function (root) { 'use strict'; const FA = root.FA = root.FA || {};
@@ -17,7 +17,8 @@
   const N = { ENG: ['England', 9, 34, 54, 0, 12], SCO: ['Scotland', 4, 10, 86, 0, 4], IRL: ['Ireland', 3, 12, 86, 0, 2], FRA: ['France', 8, 46, 34, 0, 20], ESP: ['Spain', 8, 8, 72, 0, 20], POR: ['Portugal', 5, 24, 56, 0, 20], ITA: ['Italy', 7, 8, 82, 0, 10], GER: ['Germany', 7, 18, 66, 0, 16], NED: ['Netherlands', 5, 34, 54, 0, 12], BEL: ['Belgium', 3, 34, 54, 0, 12],
     AUT: ['Austria', 2, 12, 80, 0, 8], SUI: ['Switzerland', 2, 22, 66, 0, 12], DEN: ['Denmark', 3, 10, 86, 0, 4], SWE: ['Sweden', 3, 14, 80, 0, 6], NOR: ['Norway', 3, 10, 88, 0, 2], FIN: ['Finland', 2, 6, 94, 0, 0], POL: ['Poland', 3, 2, 98, 0, 0], CZE: ['Czechia', 2, 2, 98, 0, 0], CRO: ['Croatia', 3, 0, 100, 0, 0], SRB: ['Serbia', 2, 0, 100, 0, 0], GRE: ['Greece', 3, 4, 82, 0, 14], TUR: ['Turkey', 3, 0, 50, 0, 50], UKR: ['Ukraine', 2, 0, 100, 0, 0],
     BRA: ['Brazil', 9, 42, 22, 0, 36], ARG: ['Argentina', 6, 2, 60, 0, 38], URU: ['Uruguay', 3, 8, 62, 0, 30], COL: ['Colombia', 3, 44, 12, 0, 44], MEX: ['Mexico', 2, 2, 12, 0, 86], USA: ['United States', 3, 38, 40, 2, 20], NGA: ['Nigeria', 4, 100, 0, 0, 0], SEN: ['Senegal', 4, 100, 0, 0, 0], GHA: ['Ghana', 3, 100, 0, 0, 0], CIV: ['Ivory Coast', 3, 100, 0, 0, 0], CMR: ['Cameroon', 2, 100, 0, 0, 0],
-    MAR: ['Morocco', 4, 12, 4, 0, 84], EGY: ['Egypt', 2, 10, 4, 0, 86], JPN: ['Japan', 4, 0, 0, 100, 0], KOR: ['South Korea', 3, 0, 0, 100, 0], AUS: ['Australia', 2, 8, 80, 2, 10] };
+    MAR: ['Morocco', 4, 12, 4, 0, 84], EGY: ['Egypt', 2, 10, 4, 0, 86], JPN: ['Japan', 4, 0, 0, 100, 0], KOR: ['South Korea', 3, 0, 0, 100, 0], AUS: ['Australia', 2, 8, 80, 2, 10],
+    KHM: ['Cambodia', 0, 0, 0, 100, 0] };
   D.nations = Object.fromEntries(Object.entries(N).map(([id, n]) => [id, { id, name: n[0], weight: n[1], faces: n.slice(2) }]));
 
   // ---------- formations: goalkeeper first. x: own goal line -1 .. their goal line 1. z: -1 left .. 1 right when attacking ----------
@@ -50,7 +51,7 @@
   // ---------- clubs: id | name | short name | country | strength | formation | stadium | founded | main colour | second colour | third colour | home kit | change kit | goalkeeper | sponsor | press width line tempo ----------
   // A kit is: style c1 c2 c3 shorts socks sockTrim ink
   const CLUBS = `cas|Castellmar CF|Castellmar|ESP|86|4-3-3|Estadi del Far|1899|#b3122b|#f4b932|#16202e|stripes #b3122b #f4b932 #7d0a1c #16202e #b3122b #f4b932 #ffffff|plain #f6ead0 #b3122b #f4b932 #f6ead0 #f6ead0 #b3122b #7d0a1c|plain #31d67b #0d5a36 #0d5a36 #31d67b #31d67b #0d5a36 #06301c|VELTRA|.7 .6 .75 .55
-nor|Norhavn FK|Norhavn|NOR|84|4-2-3-1|Fjordgate Arena|1908|#0d2550|#bfe6ff|#f4f8fb|sleeves #0d2550 #bfe6ff #bfe6ff #0d2550 #0d2550 #bfe6ff #ffffff|hoops #f7fafc #cfe6f5 #0d2550 #f7fafc #f7fafc #0d2550 #0d2550|plain #ff8a1c #3a1c00 #3a1c00 #ff8a1c #ff8a1c #3a1c00 #1c0e00|HOR|.75 .5 .7 .7
+nor|Norhavn FK|Norhavn|NOR|84|4-2-3-1|Fjordgate Arena|1908|#0d2550|#bfe6ff|#f4f8fb|sleeves #0d2550 #bfe6ff #bfe6ff #0d2550 #0d2550 #bfe6ff #ffffff|hoops #f7fafc #cfe6f5 #0d2550 #f7fafc #f7fafc #0d2550 #0d2550|plain #ff8a1c #3a1c00 #3a1c00 #ff8a1c #ff8a1c #3a1c00 #1c0e00|NORDVIK|.75 .5 .7 .7
 val|Valdoro AC|Valdoro|ITA|83|3-5-2|Stadio Montefiore|1902|#121212|#e2b13c|#ffffff|pinstripes #121212 #e2b13c #e2b13c #121212 #121212 #e2b13c #f0c65a|plain #e2b13c #121212 #121212 #e2b13c #e2b13c #121212 #121212|plain #8fd3ff #123a5a #123a5a #8fd3ff #8fd3ff #123a5a #0a2438|OSTRIX|.45 .45 .4 .4
 kin|Kingsmere Athletic|Kingsmere|ENG|81|4-3-3|Meadowgate|1886|#4c1f91|#ffffff|#d9c7ff|band #4c1f91 #ffffff #d9c7ff #ffffff #4c1f91 #ffffff #ffffff|sash #f3eefc #4c1f91 #4c1f91 #4c1f91 #f3eefc #4c1f91 #2d1060|plain #ffe14a #403500 #403500 #ffe14a #ffe14a #403500 #2a2300|HALCYNE|.7 .65 .65 .7
 hoh|SV Hohenbruck|Hohenbruck|GER|80|4-2-3-1|Bruckstadion|1911|#0a6b3b|#ffffff|#d8b25a|hoops #0a6b3b #ffffff #d8b25a #0a6b3b #0a6b3b #ffffff #0b2a1a|plain #f5f5f2 #0a6b3b #d8b25a #111413 #f5f5f2 #0a6b3b #0a6b3b|plain #ff4f8b #4a0a22 #4a0a22 #ff4f8b #ff4f8b #4a0a22 #35051a|BRENNTAL|.85 .5 .8 .8
@@ -63,7 +64,7 @@ lin|Lindeborg IF|Lindeborg|SWE|74|4-4-2|Lindevallen|1910|#ffd21c|#0d5a36|#ffffff
 zui|SC Zuiderlaak|Zuiderlaak|NED|73|3-4-3|De Molen|1919|#ff7a00|#14213f|#ffffff|plain #ff7a00 #14213f #ffffff #14213f #ff7a00 #14213f #14213f|sash #14213f #ff7a00 #ff7a00 #14213f #14213f #ff7a00 #ffffff|plain #7be0ff #0b3a4a #0b3a4a #7be0ff #7be0ff #0b3a4a #062631|KAVELLE|.75 .8 .75 .7
 eis|Eisenfeld 1904|Eisenfeld|GER|72|4-2-3-1|Hammerwerk|1904|#a7b0b8|#c8102e|#1c2126|band #a7b0b8 #c8102e #1c2126 #1c2126 #a7b0b8 #c8102e #14181c|stripes #1c2126 #2b3238 #c8102e #1c2126 #1c2126 #c8102e #ffffff|plain #3ddc68 #06381a #06381a #3ddc68 #3ddc68 #06381a #042612|GRAVIK|.85 .45 .65 .75
 har|Harrowfield Town|Harrowfield|ENG|71|4-4-2|Stagshead Lane|1882|#6d1230|#f3e7cf|#c9a24a|plain #6d1230 #f3e7cf #f3e7cf #f3e7cf #6d1230 #f3e7cf #f3e7cf|halves #f3e7cf #e3cfa6 #6d1230 #6d1230 #f3e7cf #6d1230 #6d1230|plain #5ad1ff #06354a #06354a #5ad1ff #5ad1ff #06354a #04222f|PLINTON|.55 .6 .4 .65
-tel|Deportivo San Telmo|San Telmo|ESP|70|4-3-3|Campo del Faro|1923|#0d8f5a|#ffffff|#f2c23a|sash #ffffff #0d8f5a #f2c23a #ffffff #ffffff #0d8f5a #0a5a39|plain #0d8f5a #ffffff #f2c23a #0d8f5a #0d8f5a #ffffff #ffffff|plain #e36bff #3f0a4c #3f0a4c #e36bff #e36bff #3f0a4c #2b0535|ELMARIS|.5 .7 .5 .5
+tel|Deportivo San Velmo|San Velmo|ESP|70|4-3-3|Campo del Faro|1923|#0d8f5a|#ffffff|#f2c23a|sash #ffffff #0d8f5a #f2c23a #ffffff #ffffff #0d8f5a #0a5a39|plain #0d8f5a #ffffff #f2c23a #0d8f5a #0d8f5a #ffffff #ffffff|plain #e36bff #3f0a4c #3f0a4c #e36bff #e36bff #3f0a4c #2b0535|ELMARIS|.5 .7 .5 .5
 bel|US Bellacorte|Bellacorte|ITA|69|4-1-4-1|Stadio delle Rose|1909|#f191b4|#17213f|#ffffff|pinstripes #f191b4 #17213f #17213f #17213f #17213f #f191b4 #17213f|plain #17213f #f191b4 #f191b4 #17213f #17213f #f191b4 #f191b4|plain #c6f24e #2f4204 #2f4204 #c6f24e #c6f24e #2f4204 #1f2d02|ZENOVIA|.4 .5 .35 .45
 kar|FC Karvala|Karvala|FIN|68|5-3-2|Järvi Arena|1931|#17b3ac|#ffffff|#0e3b43|chevron #17b3ac #ffffff #0e3b43 #0e3b43 #17b3ac #ffffff #062c33|fade #ffffff #cdeeec #0e3b43 #ffffff #ffffff #17b3ac #0e3b43|plain #ff5d3d #471205 #471205 #ff5d3d #ff5d3d #471205 #2f0b02|LUMETTI|.45 .5 .4 .5
 tha|AO Thalassos|Thalassos|GRE|67|4-2-3-1|Poseidon Park|1925|#1c4fd6|#ffffff|#e8c15a|stripes #1c4fd6 #ffffff #e8c15a #1c4fd6 #ffffff #1c4fd6 #0b1f5a|plain #f2dc9c #1c4fd6 #1c4fd6 #f2dc9c #f2dc9c #1c4fd6 #0f2f8a|plain #20242a #ff5d3d #ff5d3d #20242a #20242a #ff5d3d #ffffff|KINTARI|.5 .55 .45 .55
@@ -126,6 +127,10 @@ zal|KS Zalesin|Zalesin|POL|66|4-4-2|Stadion Skarpa|1922|#5c1024|#8fd0f0|#ffffff|
   // Sixteen made-up legends
   { const r = rng(hash('fa27-legends')), mates = new Set(), taken = new Set();
     'ST BRA 95|CAM ARG 94|GK GER 92|CB ITA 93|CM NED 92|LW POR 93|RW ENG 91|CDM FRA 92|LB BRA 90|RB SCO 90|CB CRO 91|CM ESP 93|ST NGA 92|LM CMR 90|RM KOR 90|GK POL 90'.split('|').forEach((s, i) => { const [pos, nat, o] = s.split(' '); D.players.push(makeCard(r, 'ico-' + String(i).padStart(2, '0'), 'ico', pos, +o, nat, mates, taken, 'icon')); }); }
+  // Norhavn's number 10, the first face anyone sees, has a face and a haircut made just for him (making/star.py)
+  Object.assign(D.players.find(c => c.id === 'nor-08').look, { face: 16, hair: 'curls', hairColor: '#1a120d' });
+  // one Cambodian player, set by hand so that he is the same on every phone
+  { const p = D.players.find(c => c.id === 'har-03'); Object.assign(p, { name: 'Vibol Hor', short: 'HOR', nation: 'KHM' }); Object.assign(p.look, { face: 17, hair: 'short02', hairColor: '#120e0c', beard: 0, tone: .8 }); }
   const byId = Object.fromEntries(D.players.map((c, i) => [c.id, c])), index = Object.fromEntries(D.players.map((c, i) => [c.id, i]));
   D.player = id => byId[id]; D.indexOf = id => id in index ? index[id] : -1; D.squadOf = id => D.players.filter(c => c.club === id);
 

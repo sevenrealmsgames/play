@@ -1,4 +1,4 @@
-/* FA 27: how the other players think. Team shape, pressing, marking, support and runs, and what to do with the ball.
+/* FA27 Ultimate Football: how the other players think. Team shape, pressing, marking, support and runs, and what to do with the ball.
    Most sums are done "looking up the pitch": u = metres towards the goal being attacked (-52.5..52.5), w = across, right positive.
    Everything a player weighs up is a chance of scoring, so passes, shots and dribbles can be compared fairly. */
 (function (root) { 'use strict'; const FA = root.FA = root.FA || {}, ai = FA.ai = {}, S = FA.sim;
@@ -137,7 +137,7 @@ ai.jockey = (m, p, o, stick, fast, gap) => {
 function hunt(m, p, o) { const b = m.ball;
   /* nobody is allowed to dawdle: the longer somebody stands on the ball, the closer and bolder the defender gets */
   o.slow = o.speed < 2.6 && b.owner === o.i ? (o.slow || 0) + DT : max(0, (o.slow || 0) - DT * 3); const bold = b.owner === o.i ? max(clamp((o.slow - 1.8) / 2.2, 0, 1), clamp((m.n - o.got) * DT / 8 - 1.6, 0, 1)) : 0;
-  const L = m.lv[p.team], Q = m.shape[p.team], shy = max(L.shy, bold * .7), d = dist(p, o), mate = p.team === m.user && m.ctl >= 0 && dist(m.players[m.ctl], o) < d + 1.5; ai.jockey(m, p, o, null, Q.eager && d > 4 && s_u(m, p.team, b.x) < 20, mate ? 4.2 : Q.eager ? lerp(1, 1.8, clamp((s_u(m, p.team, b.x) + 36) / 24, 0, 1)) * (o.speed > 5 && m.n - o.got > 40 ? .55 : 1) + max(0, .5 - shy) * 4 : lerp(5, .95, bold)); if (mate || m.held >= 0) return;
+  const L = m.lv[p.team], Q = m.shape[p.team], shy = max(L.shy, bold * .7), d = dist(p, o), mate = m.is(p.team) && m.ctl >= 0 && dist(m.players[m.ctl], o) < d + 1.5; ai.jockey(m, p, o, null, Q.eager && d > 4 && s_u(m, p.team, b.x) < 20, mate ? 4.2 : Q.eager ? lerp(1, 1.8, clamp((s_u(m, p.team, b.x) + 36) / 24, 0, 1)) * (o.speed > 5 && m.n - o.got > 40 ? .55 : 1) + max(0, .5 - shy) * 4 : lerp(5, .95, bold)); if (mate || m.held >= 0) return;
   /* he is only shielding it: go round him, to the ball's side */
   if (bold > .5) { const bx = b.x - o.x, bz = b.z - o.z, bl = hypot(bx, bz) || 1, tx = b.x + bx / bl * .55, tz = b.z + bz / bl * .55; let ex = tx - p.x, ez = tz - p.z; const e = hypot(ex, ez) || .01, side = (p.x - o.x) * bz - (p.z - o.z) * bx > 0 ? 1 : -1; if (d < 1.7 && e > .9) { const ux = (p.x - o.x) / (d || 1), uz = (p.z - o.z) / (d || 1); ex = ex / e + uz * -side * 1.2; ez = ez / e + ux * side * 1.2; } const l = hypot(ex, ez) || 1, v = min(3.4, e * 4 + .4); p.wx = o.vx + ex / l * v; p.wz = o.vz + ez / l * v; p.wf = ang(b.x - p.x, b.z - p.z); }
   const q = hypot(b.x + b.vx * .15 - p.x - p.vx * .15, b.z + b.vz * .15 - p.z - p.vz * .15), show = dist(o, b), deep = s_u(m, p.team, b.x) < -34 && abs(b.z) < 18; if (m.n < p.rest || p.act || b.owner !== o.i || m.n - o.got < L.react * 24) return;

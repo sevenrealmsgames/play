@@ -2,7 +2,7 @@
  "id": "./",
  "name": "Seven Realms",
  "short_name": "Seven Realms",
- "description": "Original games: Treasures of the Nile, Drums of the Red Crag, Stars of the Homestead, Hearts of the Fifty-Two, Ultimate Football Flow Awakening and FA 27, with 11 mini games.",
+ "description": "Original games: Treasures of the Nile, Drums of the Red Crag, Stars of the Homestead, Hearts of the Fifty-Two, Ultimate Football Flow Awakening and FA27 Ultimate Football, with 11 mini games.",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
