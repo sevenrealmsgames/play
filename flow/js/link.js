@@ -5,7 +5,7 @@
    The meeting place is helper/link.mjs. HELPER is its address on the internet; without one, the game looks for it where it was opened from. */
 (function (root) {
 'use strict';
-const ST = root.ST = root.ST || {}, GAME = 'flow', VERSION = 1, LETTERS = 'BCDFGHJKLMNPRSTVWXZ' /* no vowels, so a code is never a word */, { min, max, abs, PI, round } = Math;
+const ST = root.ST = root.ST || {}, GAME = 'flow', VERSION = 2 /* raise it when two phones would play differently: 2 = the real-size goal */, LETTERS = 'BCDFGHJKLMNPRSTVWXZ' /* no vowels, so a code is never a word */, { min, max, abs, PI, round } = Math;
 const L = ST.link = { HELPER: 'wss://seven-realms-friend.sevenrealmsgames.workers.dev/link', on: false, host: false, code: '', direct: false, state: 'off' }; let ws = null, pc = null, fast = null, sure = null, hear = {}, waiting = [], timer = 0;
 /* In the Seven Realms app the phones find each other on the wifi by themselves: no meeting place and no code. The app's part is called Nearby (NearbyPlugin); each phone gets a made-up name, never its owner's */
 const near = L.near = () => { const c = root.Capacitor; return !!(c && c.isPluginAvailable && c.isPluginAvailable('Nearby')); }, app = (what, o = {}) => root.Capacitor.nativePromise('Nearby', what, o), one = a => a[Math.floor(Math.random() * a.length)];

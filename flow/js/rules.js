@@ -27,8 +27,8 @@
 'use strict';
 const ST = root.ST = root.ST || {}, R = ST.rules = {};
 const { abs, sin, cos, min, max, hypot, floor, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-ST.GOAL = { w: 8, h: 4.3, d: 2 };
-const SPOT_Z = 9, BALL = .16, EDGE = ST.GOAL.w / 2 - .3, TOP = ST.GOAL.h - .3, LOW = .24, CORNER = 2.4, LOCK = { x: ST.GOAL.w / 2 - .42, low: .42, high: ST.GOAL.h - .44 };
+ST.GOAL = { w: 7.32, h: 2.44, d: 2 };       // a real football goal
+const SPOT_Z = 9, BALL = .16, EDGE = ST.GOAL.w / 2 - .3, TOP = ST.GOAL.h - .3, LOW = .24, CORNER = 2.2, LOCK = { x: ST.GOAL.w / 2 - .42, low: .42, high: ST.GOAL.h - .44 };
 R.FLOW_TURNS = 2; R.REST = 1; R.KICKS = 5; R.CORNER = CORNER; R.LOCK = LOCK; R.LIMIT = { x: EDGE, top: TOP, low: LOW };   // LIMIT = where a good shot can end, LOCK = Predator's corners
 
 /* ---- numbers: normal, then the alien's perk, then the Flow ---- */
@@ -123,14 +123,14 @@ R.PATHS = Object.keys(P); const own = { x: 0, y: 0 };
 /** fills and returns out {x,y}. Without `out` it reuses one object, so read it straight away */
 R.path = (name, f, out = own) => { if (f <= 0 || f >= 1) { out.x = 0; out.y = 0; } else (P[name] || P.curl)(f, sin(PI * f), out); return out; };
 /** where the ball is at f 0..1 of its flight from the penalty spot: the line, the surprise gravity's arc and the path together. shot = { path, end, gravity, side } */
-const tmp = { x: 0, y: 0 }, BIG = 1.15;       // BIG: the goal is wide, so the bends are too
+const tmp = { x: 0, y: 0 }, BIG = 1.1, TALL = .75;       // how wide and how high the bends are, to suit the goal
 R.at = (shot, f, out) => { f = clamp(f, 0, 1); const e = f < 1 ? sin(PI * f) : 0, g = shot.gravity; R.path(shot.path, f, tmp);
   out.x = shot.end.x * f + tmp.x * BIG * (shot.side || 1); out.z = SPOT_Z * (1 - f);
-  out.y = max(BALL, BALL + (shot.end.y - BALL) * (g === 'anti' ? f * f : f) + (g === 'heavy' ? .7 : g === 'anti' ? .05 : .3) * e + tmp.y * BIG); return out; };
+  out.y = max(BALL, BALL + (shot.end.y - BALL) * (g === 'anti' ? f * f : f) + (g === 'heavy' ? .7 : g === 'anti' ? .05 : .3) * e + tmp.y * TALL); return out; };
 
 /* ---- goalies' hands ---- how close is sure to be close enough (m), how far off a tap can be and he still has a chance (times reach), where hands wait, how fast they stretch (m a second), how long before they move,
    and how short of the ball his palm is when his fingertips only just miss */
-const REACH = R.REACH = .85, ROUGH = 2.9, HOME = R.HANDS_AT = { x: 0, y: 1.4 }, HANDS = 7.6, REACT = .1, MISS = R.MISS = .6;
+const REACH = R.REACH = .81, ROUGH = 2.9, HOME = R.HANDS_AT = { x: 0, y: 1.1 }, HANDS = R.HANDS = 7, REACT = .1, MISS = R.MISS = .6;
 /* ---- your kick ---- */
 const CHANCE = { mid: [.65, .15 / 7], corner: [.4, .09 / 7], fire: [.18, .26 / 7] };       // saved at level 0, and how much each rival level adds
 R.saveChance = (zone, corner, s = R.BASE, level = 0) => { const c = CHANCE[zone === 'fire' ? 'fire' : corner ? 'corner' : 'mid']; return clamp((c[0] + c[1] * level) * s.save * (corner ? s.corner : s.middle) * (zone === 'fire' ? s.fireSave : 1), 0, .95); };
@@ -143,11 +143,11 @@ R.kick = ({ aim, power, stats: s = R.BASE, gravity = 'moon', level = 0, flow, rn
   k.corner = abs(end.x) >= CORNER;
   const told = trick === 'foresee' && lean, wrong = told && abs(end.x) > .5 && dirn(end.x) !== dirn(lean);
   const saved = !wrong && rnd() < R.saveChance(zone, k.corner, s, level), a = rnd(), b = rnd(), c = rnd();
-  if (trick === 'ghosts') k.ghosts = [2, 4].map((d, i) => { let x = end.x + d * 1.25; if (x > EDGE) x -= 7.5; return { x: clamp(x, -EDGE, EDGE), y: LOW + .25 + (i ? a : b) * 2.9 }; });
+  if (trick === 'ghosts') k.ghosts = [2, 4].map((d, i) => { let x = end.x + d * 1.25; if (x > EDGE) x -= 6.9; return { x: clamp(x, -EDGE, EDGE), y: LOW + .2 + (i ? a : b) * 1.6 }; });
   if (saved) { k.outcome = 'save'; k.how = fire || c < .45 ? 'punch' : 'catch'; k.dive.x = end.x; k.dive.y = end.y; k.retake = trick === 'retake' && !retaken; return k; }
   // a goal: about half the time he goes the right way and his fingertips only just miss, otherwise he was sent the wrong way
   const far = hypot(end.x - HOME.x, end.y - HOME.y), nearly = () => { const g = max(0, 1 - MISS / far); k.dive.x = HOME.x + (end.x - HOME.x) * g; k.dive.y = HOME.y + (end.y - HOME.y) * g; };
-  const mid = abs(end.x) < .5, away = mid ? (b < .5 ? -1 : 1) : -dirn(end.x); k.late = a < .55 && !told && far > 1.6; k.dive.x = away * (mid ? 2.3 + b * 1.1 : 1.4 + b * 2); k.dive.y = .4 + c * 2.9;
+  const mid = abs(end.x) < .5, away = mid ? (b < .5 ? -1 : 1) : -dirn(end.x); k.late = a < .55 && !told && far > 1.6; k.dive.x = away * (mid ? 2.3 + b * 1.1 : 1.4 + b * 2); k.dive.y = .35 + c * 1.6;
   if (k.late) nearly(); if (told) { if (wrong) k.dive.x = dirn(lean) * (1.4 + b * 2); else { k.late = true; nearly(); if (dirn(k.dive.x) !== dirn(lean) || abs(k.dive.x) < .4) k.dive.x = dirn(lean) * (abs(end.x) + .8); } }
   if (trick === 'freeze') { k.frozen = k.late = true; k.dive.x = 0; k.dive.y = .95; }
   else if (trick === 'command') { k.kneel = k.late = true; k.dive.x = 0; k.dive.y = .35; }
@@ -161,7 +161,7 @@ R.kick = ({ aim, power, stats: s = R.BASE, gravity = 'moon', level = 0, flow, rn
     Each kick goes about halfway out to one side, so reading the lean is worth it; better rivals go wider, higher, lower and faster.
     Always fair: the ball never gets there before hands that set off, for the right spot, as the boot met it */
 R.rivalKick = ({ level = 0, flow = null, rnd, gravity = 'moon', alien = null }) => {
-  const q = clamp(level / 7, 0, 1), u = q ** .6, roll = rnd(), bell = () => rnd() + rnd() - 1, dir = rnd() < .5 ? -1 : 1, aim = { x: clamp(dir * (2 + .5 * u + bell() * (.9 + .35 * u)), -EDGE, EDGE), y: clamp(1.4 + .35 * u + bell() * (1 + .85 * u), LOW, TOP) }, over = roll < .06 - .035 * q, fire = !over && (flow || roll > .95 - .38 * q), side = aim.x < 0 ? -1 : 1;
+  const q = clamp(level / 7, 0, 1), u = q ** .6, roll = rnd(), bell = () => rnd() + rnd() - 1, dir = rnd() < .5 ? -1 : 1, aim = { x: clamp(dir * (1.83 + .46 * u + bell() * (.82 + .32 * u)), -EDGE, EDGE), y: clamp(1.1 + .08 * u + bell() * (.62 + .45 * u), LOW, TOP) }, over = roll < .06 - .035 * q, fire = !over && (flow || roll > .95 - .38 * q), side = aim.x < 0 ? -1 : 1;
   const end = { x: aim.x, y: over ? ST.GOAL.h + .6 + rnd() * .5 : clamp(aim.y + ST.GRAVITY[gravity].shift, LOW, TOP) }, a = alien && ST.alien[alien], fl = flow && ST.flow[flow], fair = REACT + .06 + hypot(end.x - HOME.x, min(end.y, TOP) - HOME.y) / HANDS;
   return { aim, end, level, luck: rnd(), zone: over ? 'over' : fire ? 'fire' : 'normal', power: over ? .96 : fire ? .76 : .42 + rnd() * .2, flight: max(fair, (.92 - .26 * u) * (fire ? .86 : 1) * (fl ? min(1, .6 + .4 * (fl.kick.flight || 1)) : 1)), path: fl ? fl.kick.trick : fire && a ? a.shot.path : 'curl', side, gravity, flow: flow || null, trick: fl ? fl.kick.trick : null }; };
 

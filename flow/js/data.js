@@ -141,8 +141,8 @@ ST.CELEBS = [
 
 ST.GRAVITY = {
   moon:  { name: 'MOON GRAVITY',   g: 1.9,  shift: 0,    color: '#cfe3ff' },
-  anti:  { name: 'ANTI-GRAVITY!',  g: -5,   shift: .6,  color: '#8ff7ff' },
-  heavy: { name: 'HEAVY GRAVITY!', g: 16,   shift: -.6, color: '#ffb36b' } };
+  anti:  { name: 'ANTI-GRAVITY!',  g: -5,   shift: .35, color: '#8ff7ff' },
+  heavy: { name: 'HEAVY GRAVITY!', g: 16,   shift: -.35, color: '#ffb36b' } };
 
 /* kit: shirt/stripe/shorts/socks/trim. Team Nana is always black and white. */
 ST.NANA = { name: 'Team Nana', short: 'NANA', kit: { shirt: '#ffffff', stripe: '#15151c', shorts: '#15151c', socks: '#ffffff', trim: '#15151c', num: '#15151c' }, robot: { body: '#f4f4f8', dark: '#1b1b24', glow: '#5af0ff' },

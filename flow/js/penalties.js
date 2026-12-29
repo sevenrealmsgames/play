@@ -111,7 +111,7 @@ K.strip = rows => { const s = el('div', 'score pens'); const out = rows.map(r =>
 
 /* ======================================================= penalties */
 /* camera places: where it stands, where it looks. The kicker, the ball and the goal all fit an upright phone */
-const NARROW = .234, SCENE = .212, FLAT = .172, DROP = 56, GX = () => ST.GOAL.w / 2, GY = () => ST.GOAL.h;       // NARROW, SCENE, FLAT = half of what the lens takes in: across an upright phone, the same for scenes, and down a sideways one. NARROW goes with standing close, so the kicker stays big although the goal is wide. DROP = how far above the fingertip the target sits, px
+const NARROW = .215, SCENE = .212, FLAT = .172, DROP = 56, GX = () => ST.GOAL.w / 2, GY = () => ST.GOAL.h;       // NARROW, SCENE, FLAT = half of what the lens takes in: across an upright phone, the same for scenes, and down a sideways one. NARROW goes with standing close, so the kicker stays big although the goal is wide. DROP = how far above the fingertip the target sits, px
 const lying = () => E().w > E().h, HOME = () => lying() ? [-1.2, 3.7, 25, 0, .5, 0] : [-.8, 2.85, 18.1, 0, .72, 0];
 const plane = new T.Plane(new T.Vector3(0, 0, 1), 0), tmp = V(), tmp2 = V(), at = { x: 0, y: 0, z: 0 };
 const P = ST.scenes.penalties = { scene: null, camera: null };
@@ -142,7 +142,7 @@ const jolt = a => { if (!E().reduced) G.jolt = Math.max(G.jolt, a); };
 const wide = () => G.info.alien === 'stretch' && G.phase[0] !== 'r' ? 1 : 0;      // the robot kicker is broad, so the camera goes further round it
 const flyCam = x => lying() ? [x < -.4 ? -1.9 - wide() : 1.1 + wide(), 3.7, 24.8, x * .05, .5, 0] : [x < -.4 ? -1.7 - wide() * .9 : .95 + wide() * 1.15, 3.1, 17.85, x * .05, .85, 0];
 /* a goal: ball, beaten goalie and cheering kicker all in one picture. A save: high over the kicker's head, close enough to enjoy the stretch */
-const goalCam = (x, gx) => [x < -.4 ? -1.5 - wide() * .7 : .8 + wide() * .9, 4, lying() ? 24 : 16, (x + gx) * .08 + x * .12, lying() ? .9 : 1.35, 0], saveCam = x => lying() ? [x * .3, 4.4, 22, x * .24, 1.3, 0] : [x * .3, 4.8, 14.1, x * .36, 1.45, 0];
+const goalCam = (x, gx) => [x < -.4 ? -1.5 - wide() * .7 : .8 + wide() * .9, 4, lying() ? 24 : 16, (x + gx) * .08 + x * .12, lying() ? .8 : 1.1, 0], saveCam = x => lying() ? [x * .3, 4.4, 22, x * .24, 1.05, 0] : [x * .3, 4.4, 14.1, x * .36, 1.15, 0];
 /* a rare player's really special goal: the cameras of film.js take over from the run-up until just after the ball is in */
 const filmNow = () => { const ph = G.phase, k = G.kick, c = P.camera, b = G.ball.position; if (ph === 'run') ST.film.runCam(c, clamp(G.t / (G.limit - .8), 0, 1), G.me, b); else if (ph === 'fly' || ph === 'out' && G.t < .75) ST.film.shotCam(c, ph === 'fly' ? G.t / G.flight : 1 + G.t * .5, b, k.end, 0); else { G.film = null; ST.film.bars(false); c.up.set(0, 1, 0); lens(view()); return; }
   { const q = G.me.root.position, near = Math.hypot(q.x - c.position.x, q.z - c.position.z) < 2.3; G.me.root.visible = ph === 'run' || !near; } };
@@ -279,7 +279,7 @@ const rivalFlow = () => G.rival.flow && (G.rivalKicks % 5 === 2 || G.rivalKicks 
 const goalieCard = () => { const first = !G.theirs.length, u = lying() ? 1 : 0; G.card = first ? 1.75 : 1.05; G.wait += G.card; cut([1.5, 1.5, 6.4 + u, 0, 1.75 - u * .3, 0]); cam([-.9, 1.7, 5.6 + u, 0, 1.85 - u * .3, 0], 1.2); G.myBot.mood('happy'); K.snd('whistle'); say('YOUR TURN\nIN GOAL!', { secs: G.card - .1, color: '#5af0ff', color2: '#fff', sub: 'You’re the goalie!' }); };
 const cardOver = () => { G.card = 0; cam(HOME(), 6); G.myBot.mood('alert'); G.myBot.still = true; const rf = G.shot.flow, name = ST.alien[G.rival.kicker].name; if (rf) { say(ST.flow[rf].name.toUpperCase(), { size: 'mid', ...tint(rf), secs: 1.2, sub: name + ' has awakened!' }); K.flowSound(rf, 'awaken'); } else say('SAVE IT!', { size: 'mid', secs: 1, sub: name + ' to shoot' }); tip(tipKeep()); };
 /* HOLD AND DRAG: while a finger is down, his hands go after it, as fast as arms can stretch, and wherever they are when the ball arrives is where he saves. Let go and they stay there */
-const handSpeed = () => (7.6 - 2 * G.rival.level / 7) * clamp(G.pstats.stretch, 1, 2), aimHold = (h, p) => { E().pick(p, plane, tmp); h.x = clamp(tmp.x, -GX(), GX()); h.y = clamp(tmp.y, .15, GY() - .1); };
+const handSpeed = () => (R().HANDS - 1.85 * G.rival.level / 7) * clamp(G.pstats.stretch, 1, 2), aimHold = (h, p) => { E().pick(p, plane, tmp); h.x = clamp(tmp.x, -GX(), GX()); h.y = clamp(tmp.y, .15, GY() - .1); };
 const grabHold = p => { const h = G.hold = { id: p.id, x: 0, y: 0, x0: p.x, y0: p.y, t: 0, on: G.phase === 'rfly', real: false }; aimHold(h, p); if (!G.hand) G.hand = { ...R().HANDS_AT }; };
 const moveHands = dt => { const h = G.hold; if (!h || G.dived || !['ready', 'rrun', 'rfly'].includes(G.phase)) return; h.t += dt; if (h.t > .16 && !h.real) { h.real = true; h.on = true; G.taps.length = 0; K.snd('stretch', { v: .6 }); } if (!h.on) return; const a = G.hand, v = handSpeed() * dt, dx = h.x - a.x, dy = h.y - a.y, l = Math.hypot(dx, dy); if (l > v) { a.x += dx / l * v; a.y += dy / l * v; } else { a.x = h.x; a.y = h.y; }
   G.myBot.track(tmp2.set(a.x, a.y, .14)); const q = G.tapped[0]; q.visible = true; q.position.set(h.x, h.y, .2); G.tapped[1].visible = false; if (G.eye.visible && h.real) tip(null); };

@@ -6,7 +6,7 @@
 const ST = root.ST = root.ST || {};
 /** half the pitch, in metres. stadium.js paints its lines from this */
 ST.FIELD = { hw: 13, hl: 21 };
-const GOAL = ST.GOAL || { w: 8, h: 4.3, d: 2 }, HW = ST.FIELD.hw, HL = ST.FIELD.hl, BR = .16, GW = GOAL.w / 2, GH = GOAL.h, GD = GOAL.d, POST = .1;   // half pitch, ball, half goal
+const GOAL = ST.GOAL || { w: 7.32, h: 2.44, d: 2 }, HW = ST.FIELD.hw, HL = ST.FIELD.hl, BR = .16, GW = GOAL.w / 2, GH = GOAL.h, GD = GOAL.d, POST = .1;   // half pitch, ball, half goal
 const GRAV = 6.2, ROLL = 1.5, LOOSE = 2.2, STEP = 1 / 120, RUN = 6.3, KZ = HL - .55, WIND = .13, BOX = 2.7;        // gravity, rolling drag (a pass, and a ball nobody is meant to get), fixed step, top speed, keeper's line, his patch of grass
 const ICE = 4.8, KNEE = 3.6, POUNCE = 10;      // how far the Frost, Emperor and Predator powers reach
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
@@ -59,7 +59,7 @@ ST.matchSim = o => {
   const swing = (p, type, power, go) => { if (p.wind > 0) return; p.wind = WIND; p.plan = go; ev('swing', { p, what: type, power }); };
   /** hits the ball so it arrives at (tx,ty) on the goal line. look = the name of the shape it flies in (rules.js) */
   const shoot = (p, pow, tx, ty, err, look) => { const d = dir(p.team), gz = d * (HL + .1), dz = gz - b.z, flow = flowOn(p), pw = power(p), fire = pow >= .66;
-    if (pw === 'goldtouch') err = 0; tx += (rnd() - .5) * err; ty = clamp(ty + (rnd() - .5) * err * .55, BR + .05, GH + 1);
+    if (pw === 'goldtouch') err = 0; tx += (rnd() - .5) * err; ty = clamp(ty + (rnd() - .5) * err * .35, BR + .05, GH + 1);
     const D = hyp(tx - b.x, dz), v = (14 + 8.5 * pow) * Math.sqrt(st(p, 'shot') / (Z[p.team] && !flow ? N(Z[p.team].base.flight, 1) : 1)) * (flow ? 1.06 : 1), T = Math.max(.14, D / v), shape = (flow || fire) && look && ST.rules && ST.rules.path ? look : null, up = clamp((ty - b.y) / T + GRAV * T / 2, -9, 9.5), cv = (flow || fire) && !shape ? (rnd() < .5 ? -1 : 1) * 6 * clamp(T, 0, .8) : 0;
     p.face = Math.atan2(tx - p.x, dz); free(p, (tx - b.x) / T - cv * T / 2, up, dz / T); b.curve = cv;
     if (shape) b.path = { name: shape, t: 0, T, side: tx < b.x ? -1 : 1, k: clamp(D / 12, .35, 1.1) * (pw === 'bend' ? 1.35 : 1) };
@@ -96,7 +96,7 @@ ST.matchSim = o => {
   const myShot = (p, pow) => { const z = Z[p.team], d = dir(p.team); if (pow < .35 && HL - d * p.z > 21 && !flowOn(p)) { const m = upfield(p); if (m) { pass(p, m); z.ctl = m.n; z.ctlT = 0; return; } } const tx = aimX(z), ty = aimY(z, pow), far = Math.abs(d * HL - p.z); shoot(p, clamp(.3 + pow * .7, 0, 1), tx, ty, (.3 + far * .035) / Math.sqrt(st(p, 'control')), pathOf(p)); };
   const upfield = p => { let m = null; const d = dir(p.team); for (const q of P) if (q.team === p.team && q !== p && q.st === 'run' && d * (q.z - p.z) > 4 && (!m || d * q.z > d * m.z)) m = q; return m; };
   const gold = z => z.flow.on > 0 && z.trick === 'goldtouch';
-  const aimY = (z, pow) => gold(z) ? (pow < .45 ? .4 : GH - .45) : .4 + pow * 2.9;
+  const aimY = (z, pow) => gold(z) ? (pow < .45 ? .4 : GH - .45) : .35 + pow * (GH - .75);
   /** where across the goal your shot would go right now */
   const aimX = z => { const p = P[z.ctl], d = dir(z.t), k = K[1 - z.t], sx = z.stick.x, sz = z.stick.z, sl = hyp(sx, sz), W = GW - .55; let tx;
     if (sl < .25) tx = k.x > .15 ? -W + .3 : k.x < -.15 ? W - .3 : (p.x > 0 ? -W + .3 : W - .3);
@@ -155,7 +155,7 @@ ST.matchSim = o => {
     if (Math.abs(p.x) > HW - 1.6) dx -= Math.sign(p.x) * .8;
     goTo(p, p.x + dx * 4, p.z + dz * 4, 1); p.sprint = .94 + .06 * hard;
     if (p.decide > 0 || p.wind > 0) return; p.decide = .34 - hard * .16;
-    const bored = dull(), range = 10 + hard * 6 + bored * 4; if (D < range && p.hold > .5 && rnd() < (D < 7.5 ? .85 : .3 + hard * .2 + bored * .4)) { const pw = .35 + rnd() * (.35 + hard * .35), far = 1.2 + hard * 2.2; swing(p, 'shot', pw, () => shoot(p, pw, (rnd() < .5 ? -1 : 1) * (rnd() * .6 + .4) * far, .4 + rnd() * (1.3 + hard * 1.9), 1.8 - hard * 1.1, pathOf(p))); return; }
+    const bored = dull(), range = 10 + hard * 6 + bored * 4; if (D < range && p.hold > .5 && rnd() < (D < 7.5 ? .85 : .3 + hard * .2 + bored * .4)) { const pw = .35 + rnd() * (.35 + hard * .35), far = 1.2 + hard * 2.2; swing(p, 'shot', pw, () => shoot(p, pw, (rnd() < .5 ? -1 : 1) * (rnd() * .6 + .4) * far, .35 + rnd() * (.85 + hard * .9), 1.8 - hard * 1.1, pathOf(p))); return; }
     if (p.hold > .45) { const m = bestMate(p, 0, 0), free = m ? open(m, p) : 0, ahead = m ? (m.z - p.z) * d : 0; if (D < 11 && ahead < -1) return;        // never back out from in front of goal
       if (qd < 2.2 && free > 1.1 && rnd() < .32 + hard * .35 || ahead > 3 && free > 2.2 && p.hold > 1.2 && rnd() < .12 + hard * .16) swing(p, 'pass', .3, () => pass(p, m)); } };
   /** lights out: this team can't see the player with the ball, only where he was a while ago */
@@ -212,8 +212,8 @@ ST.matchSim = o => {
   /* ---- keepers ---- */
   /** where and when a loose ball reaches a keeper's line. Returns seconds, or -1. Shots just wide count too: he always goes for it */
   const cross = { x: 0, y: 0 }; const reachLine = k => { const s = k.team ? -1 : 1, vz = b.vz * s; if (vz < 1.5) return -1; const T = (KZ - b.z * s) / vz; if (T < 0 || T > 1.3) return -1; cross.x = b.x - b.ox + b.vx * T + b.curve * T * T / 2; let y = b.y - b.oy + b.vy * T - GRAV * T * T / 2; if (y < BR) y = BR + Math.abs(y - BR) * .4; cross.y = y; return Math.abs(cross.x) < GW + .6 && y < GH + .5 ? T : -1; };
-  const chance = (k, T) => { const s = b.shot, d = hyp((cross.x - k.x) * .8, (cross.y - 1.2) * .7); let c = 1 - .2 * clamp(d / 2.9, 0, 1); c *= .84 + .16 * clamp(T / .6, 0, 1); if (!s) return .97;
-    const z = Z[s.team], base = z && z.base; if (z) { c = c * .985 + .014 * level; if (s.fire) c *= .97 * Math.pow(N(base.fireSave, 1), .3); if (Math.abs(cross.x) > 2.4) c *= Math.pow(N(base.corner, 1), .3); else if (Math.abs(cross.x) < 1.2) c *= Math.pow(N(base.middle, 1), .3); if (z.stat.shots === 1) c *= Math.pow(N(base.first, 1), .3); if (S.clock < 30 && S.score[z.t] < S.score[1 - z.t]) c *= Math.pow(N(base.last, 1), .3);
+  const chance = (k, T) => { const s = b.shot, d = hyp((cross.x - k.x) * .87, (cross.y - 1) * .95); let c = 1 - .2 * clamp(d / 2.9, 0, 1); c *= .84 + .16 * clamp(T / .6, 0, 1); if (!s) return .97;
+    const z = Z[s.team], base = z && z.base; if (z) { c = c * .985 + .014 * level; if (s.fire) c *= .97 * Math.pow(N(base.fireSave, 1), .3); if (Math.abs(cross.x) > 2.2) c *= Math.pow(N(base.corner, 1), .3); else if (Math.abs(cross.x) < 1.1) c *= Math.pow(N(base.middle, 1), .3); if (z.stat.shots === 1) c *= Math.pow(N(base.first, 1), .3); if (S.clock < 30 && S.score[z.t] < S.score[1 - z.t]) c *= Math.pow(N(base.last, 1), .3);
       if (s.flow) c *= ({ goldtouch: .5, burnthrough: .5, bend: .58, lightsout: .6 })[s.trick] || .74; c *= Math.pow(N(base.save, 1), .5); if (!s.air) c += clamp((s.far - 11) * .035, 0, .25);      // long shots are easier to save
       if (two) c = clamp(c * Math.pow(N(Z[k.team].base.reach, 1), .8), 0, 1); if (!S.score[z.t]) c *= 1 - (.32 - .15 * lvl) * clamp((S.full * .75 - S.clock) / (S.full * .55), 0, 1); }      // while you're still waiting for your first goal he gets a little worse and a little worse, most of all in the easy games
     else { c += .05 - .1 * hard; if (s.fire) c *= .93; if (s.burn) c *= .85; c = c * Math.pow(N(Z[0].base.reach, 1), .8) + clamp((s.far - 11) * .03, 0, .3); }
@@ -256,7 +256,7 @@ ST.matchSim = o => {
       if (az > HL - BR && !(inX && b.y < GH)) { b.z = s * (HL - BR); const v = Math.abs(b.vz); if (b.vz * s > 0) b.vz *= -spring(v); plain(); if (v > 1) ev('wall', { x: b.x, y: b.y, z: s * HL, side: false, v }); } }
     const v = hyp(b.vx, b.vy, b.vz); if (v > 34) { const k = 34 / v; b.vx *= k; b.vy *= k; b.vz *= k; } if (b.shot && v < 5) b.shot = null; b.toT -= dt; if (b.to && b.toT < 0) { b.to = null; b.safe = false; } };
   /** a high ball met first time: a header, or a volley if it's lower */
-  const air = p => { const d = dir(p.team), z = Z[p.team], what = b.y > 1.2 ? 'header' : 'volley', pow = !z ? .5 + rnd() * .3 * hard : clamp(Math.max(z.charge, z.buffer > 0 ? z.bufPower : 0) + .2, .45, .9); ev('air', { p, what }); if (z) { z.ctl = p.n; const tx = aimX(z), ty = clamp(aimY(z, pow) - .6, .35, 3); z.charge = -1; z.buffer = 0; shoot(p, clamp(.35 + pow * .65, 0, 1), tx, ty, .5, pathOf(p)); } else shoot(p, pow, (rnd() < .5 ? -1 : 1) * (1 + rnd() * (1 + hard)), .4 + rnd() * 1.6, 1.4 - hard * .8, pathOf(p)); b.shot.air = what; };
+  const air = p => { const d = dir(p.team), z = Z[p.team], what = b.y > 1.2 ? 'header' : 'volley', pow = !z ? .5 + rnd() * .3 * hard : clamp(Math.max(z.charge, z.buffer > 0 ? z.bufPower : 0) + .2, .45, .9); ev('air', { p, what }); if (z) { z.ctl = p.n; const tx = aimX(z), ty = clamp(aimY(z, pow) - .35, .3, GH - .4); z.charge = -1; z.buffer = 0; shoot(p, clamp(.35 + pow * .65, 0, 1), tx, ty, .5, pathOf(p)); } else shoot(p, pow, (rnd() < .5 ? -1 : 1) * (1 + rnd() * (1 + hard)), .35 + rnd() * 1.3, 1.4 - hard * .8, pathOf(p)); b.shot.air = what; };
   /* who gets a loose ball */
   const claim = () => { if (b.owner || b.held || S.state !== 'play') return; const t = b.to;
     if (t && b.y > .75 && b.y < 2.1 && t.st === 'run' && t.cool <= 0 && b.vy < 1.5 && hyp(b.x - t.x, b.z - t.z) < 1.15 && HL - t.z * dir(t.team) < 15 && Math.abs(t.x) < 9 && (Z[t.team] ? Z[t.team].charge >= 0 || Z[t.team].buffer > 0 : t.tried !== b.id && (t.tried = b.id, rnd() < .25 + hard * .3))) { air(t); return; }

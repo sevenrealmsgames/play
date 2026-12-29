@@ -6,7 +6,7 @@ const T = THREE, ST = window.ST, L = ST.look, TAU = Math.PI * 2, C = h => new T.
 const raw = h => { const n = parseInt(h.slice(1), 16); return new T.Vector3((n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); };
 const dice = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 /* the goal and the match pitch: sizes come from the games (rules.js and match.js), so what you see is what the ball hits */
-const goalSize = () => ST.GOAL || { w: 8, h: 4.3, d: 2 }, field = () => ST.FIELD || { hw: 13, hl: 21 }, POST = .1, TOPD = .55;      // TOPD = how deep the net is at the top, as a share of the bottom
+const goalSize = () => ST.GOAL || { w: 7.32, h: 2.44, d: 2 }, field = () => ST.FIELD || { hw: 13, hl: 21 }, POST = .1, TOPD = .55;      // TOPD = how deep the net is at the top, as a share of the bottom
 
 /* what the place does during each Flow: a colour laid over it, how strongly, and how much of the sky's show turns on */
 const MOOD = { speed: ['#ff8a70', .30], vision: ['#7fb8ff', .38], frost: ['#a8dcff', .45], monster: ['#74d070', .42], phantom: ['#6a50b8', .62], golden: ['#ffd890', .30], predator: ['#c0404a', .55], inferno: ['#ff8450', .45], royal: ['#7890ff', .42], eclipse: ['#5a1420', .84], emperor: ['#8a60ff', .50], cosmic: ['#6a62d8', .55] };
