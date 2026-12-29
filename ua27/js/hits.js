@@ -76,7 +76,7 @@ class Hit {
     if (this.hit < 0) { for (const m of this.men) if (m.k || this.wins) this.run(m, dt); else this.put(m, this.t > dt * 1.5 ? dt : 0); if (this.t > dt * 1.5 && (this.near() < .01 || this.t > .22)) { this.rewind(dt); this.crash(); } else return; }
     const T = this.t - this.hit; if (!this.wins && c.mode === 'run') this.past(dt, T); for (const m of this.men) if (m.mode === 'up') this.rise(m, dt); this.apart(dt);
     if (t.mode === 'fall') { this.grab(T); this.fall(t, T, dt, this.wins ? 'hold' : 'fold'); } if (c.mode === 'fall') { this.fall(c, T, dt, 'fold'); }
-    for (const m of this.men) if (m.mode === 'fall' && this.t > m.up[0] && (m.landed > .08 || this.t > m.up[0] + .3)) { this.getup(m); this.rise(m, dt); } if (W.men.some(m => m.live)) { W.step(dt); for (const m of this.men) if (m.mode === 'fall') this.calm(m, 6.2, 13); this.lead(dt, T); } for (const m of this.men) if (m.mode === 'fall') { W.pose(m.B, m.pose); this.show(m, dt, 0); } }
+    for (const m of this.men) if (m.mode === 'fall' && this.t > m.up[0] && (m.landed > .08 || this.t > m.up[0] + .3)) { this.getup(m); this.rise(m, dt); } if (W.men.some(m => m.live)) { W.step(dt); for (const m of this.men) if (m.mode === 'fall') { this.calm(m, 6.2, 13); this.down(m); } this.lead(dt, T); } for (const m of this.men) if (m.mode === 'fall') { W.pose(m.B, m.pose); this.show(m, dt, 0); } }
 
   /* ---- the last stride ---- */
   /* the match has already slowed them down; until they really touch they keep the speed they had */
@@ -87,6 +87,8 @@ class Hit {
   crash() { this.hit = this.t; const W = this.W, [c, t] = this.men; t.mode = 'fall'; if (this.wins) c.mode = 'fall'; else W.solid(c.B, false); for (const m of this.men) { this.calm(m, 4.5, 8); const r = m.p.root; m.rx = r.position.x; m.rz = r.position.z; m.ry = r.rotation.y; m.dy = 0; m.save.set(m.p.pose); m.pose.set(m.p.pose); W.aim(m.B, m.p.pose); } let x = t.vx, z = t.vz, n = hypot(x, z); if (n < 1) { x = c.x - t.x; z = c.z - t.z; n = hypot(x, z) || 1; } this.d = { x: x / n, z: z / n }; if (this.wins) t.B.drive = { ...this.d, f: 0, up: .12 }; }
 
   /* arms and legs never fly off faster than real ones, however fast the last pose came in */
+  /* two bodies that start inside each other push apart hard, and now and then that threw a man metres into the air. Nobody comes out of a tackle rising faster than a small hop, or moving faster than a sprint */
+  down(m) { const { v, im } = this.W, o = m.B.o; let M = 0, x = 0, y = 0, z = 0; for (let b = o; b < o + F.NP; b++) { const k = im[b] > 0 ? 1 / im[b] : 0; M += k; x += v[b * 3] * k; y += v[b * 3 + 1] * k; z += v[b * 3 + 2] * k; } if (!M) return; x /= M; y /= M; z /= M; const l = hypot(x, z), up = max(0, y - 1.1), e = l > 9.5 ? 1 - 9.5 / l : 0; if (up || e) for (let b = o * 3; b < (o + F.NP) * 3; b += 3) { v[b] -= x * e; v[b + 1] -= up; v[b + 2] -= z * e; } }
   calm(m, fast, spin) { const { v, w } = this.W, o = m.B.o * 3; for (let b = o; b < o + F.NP * 3; b += 3) { let l = hypot(v[b] - v[o], v[b + 1] - v[o + 1], v[b + 2] - v[o + 2]); if (l > fast) for (let c = 0; c < 3; c++) v[b + c] = v[o + c] + (v[b + c] - v[o + c]) * fast / l; l = hypot(w[b], w[b + 1], w[b + 2]); if (l > spin) for (let c = 0; c < 3; c++) w[b + c] *= spin / l; } }
 
   /* ---- on the way down ---- */

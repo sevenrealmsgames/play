@@ -2,7 +2,7 @@
    The host's phone plays the real match (UA.Match) with two people in it. The friend's phone sends only its stick and buttons, and shows what the host sends back.
    The phones talk straight to each other when they can (WebRTC), which is what happens on the same wifi. If they can't, the meeting place passes the messages on.
    The meeting place is helper/link.mjs. HELPER is its address on the internet; without one, the game looks for it where it was opened from. */
-(function (root) { 'use strict'; const UA = root.UA = root.UA || {}, GAME = 'ua27', VERSION = 1, LETTERS = 'BCDFGHJKLMNPRSTVWXZ' /* no vowels, so a code is never a word */, { min, max, abs, PI, round } = Math;
+(function (root) { 'use strict'; const UA = root.UA = root.UA || {}, GAME = 'ua27', VERSION = 2 /* 2: tries, 29 December 2026 */, LETTERS = 'BCDFGHJKLMNPRSTVWXZ' /* no vowels, so a code is never a word */, { min, max, abs, PI, round } = Math;
 const L = UA.link = { HELPER: 'wss://seven-realms-friend.sevenrealmsgames.workers.dev/link', on: false, host: false, code: '', direct: false, state: 'off' }; let ws = null, pc = null, fast = null, sure = null, hear = {}, waiting = [], timer = 0;
 /* In the Seven Realms app the phones find each other on the wifi by themselves: no meeting place and no code. The app's part is called Nearby (NearbyPlugin); each phone gets a made-up name, never its owner's */
 const near = L.near = () => { const c = root.Capacitor; return !!(c && c.isPluginAvailable && c.isPluginAvailable('Nearby')); }, app = (what, o = {}) => root.Capacitor.nativePromise('Nearby', what, o), one = a => a[Math.floor(Math.random() * a.length)];

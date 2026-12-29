@@ -7,7 +7,8 @@ const M = Match.prototype;
 M.think = function (dt) { const s = this.state, c = this.carrier, b = this.ball;
   if (s === 'play') { const q = b.pass ? this.players[b.pass.to] : c; if (!this.free) this.freed = this.t; if (c && this.base && !this.free && (hypot(c.x - this.base.x, c.z - this.base.z) > 2.4 || this.t - c.got > 1.7)) { this.free = true; } if (q) this.openPlay(q, c, dt); else this.chase(dt); return; }
   if (s === 'ruck') return this.aroundRuck(dt);
-  for (const p of this.players) if (!p.bind && p.down <= 0 && !(this.gk && this.gk.i === p.i && s === 'goal')) { if (p.act && p.act.name === 'celebrate') this.go(p, sin(p.face), cos(p.face), 2.2, dt); else this.go(p, 0, 0, 0, dt); }
+  const star = s === 'dead' && this.hero >= 0 ? this.players[this.hero] : null;
+  for (const p of this.players) if (star && p.rush && !p.bind && p.down <= 0) { /* to the man who scored */ const x = star.x + p.rush.x, z = star.z + p.rush.z, l = hypot(x - p.x, z - p.z); this.run(p, x, z, this.top(p) * .92, dt); if (l < 2.2 && !p.act) this.act(p, 'celebrate', 6, .2, { kind: 2 }); } else if (!p.bind && p.down <= 0 && !(this.gk && this.gk.i === p.i && s === 'goal')) { if (p === star && p.act && p.act.name === 'celebrate') this.go(p, 0, 0, 0, dt); else if (star && p.team !== star.team && !p.act && dist(p, star) < 9) /* the others leave him to it */ this.go(p, -this.dirs[star.team], sign(p.z - star.z) * .5, 1.7, dt); else if (p.act && p.act.name === 'celebrate') this.go(p, sin(p.face), cos(p.face), 2.2, dt); else this.go(p, 0, 0, 0, dt); }
   /* waiting for a kick at goal, or for the scrum: the halfback fetches the ball */
 };
 
@@ -36,7 +37,7 @@ M.defend = function (p, c, hunts, hold, dt) { const t = p.team, d = this.dirs[1 
 /* ---- the computer with the ball ---- */
 const FAN = [0, .28, -.28, .6, -.6, .95, -.95, 1.25, -1.25];
 M.carry = function (p, dt) { const t = p.team, d = this.dirs[t], foes = this.side(1 - t).filter(o => this.up(o) && !o.bind && dist(o, p) < 15), a0 = p.x * d; p.think -= dt; p.sprinting = true;
-  if (this.over(p)) { this.go(p, d * .6, -sign(p.z) * min(1, abs(p.z) / 8), this.top(p), dt); return; }
+  if (this.over(p)) { /* with nobody near he takes his time */ const easy = this.near(p, this.side(1 - t))[1] > 8; this.go(p, d * .6, -sign(p.z) * min(1, abs(p.z) / 8), this.top(p) * (easy ? .5 : 1) * (easy && p.i % 2 ? .6 : 1), dt); return; }
   if (!this.free && this.base && p.slot === HB && p.think > 0) { this.go(p, 0, 0, 0, dt); return; }
   if (p.think <= 0) { p.think = .16 + this.r() * .06 - this.edge(t) * .01; let best = -9, pick = 0; for (const a of FAN) { const ux = cos(a) * d, uz = sin(a) * d; let v = cos(a) * 1.15; for (const o of foes) { const dx = o.x + o.vx * .25 - p.x, dz = o.z + o.vz * .25 - p.z, l = hypot(dx, dz) || 1, k = (dx * ux + dz * uz) / l; if (k > 0) v -= k * k * max(0, 1 - l / 11) * 1.15; } const ez = p.z + uz * 6; if (abs(ez) > HZ - 1.5) v -= 1.2 + (abs(ez) - HZ + 1.5) * .3; if (abs(a - (p.way || 0)) < .1) v += .12; if (v > best) { best = v; pick = a; } } p.way = pick;
     if (!this.tk && this.wish(p, foes, a0)) return; }
