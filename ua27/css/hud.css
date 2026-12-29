@@ -1,4 +1,4 @@
-/* Over the match. Sizes come from --u (one hundredth of the stage's height). */
+/* Over the match. Sizes come from --u (one hundredth of the stage's height, or less on screens squarer than 16:10, so that everything still fits across). */
 #hud{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;color:#fff;--volt:#ffc81f;--ink:#0a0c10}
 #hud[hidden]{display:none}#hud button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:none;-webkit-tap-highlight-color:transparent}
 #hud .h-bug,#hud .h-radar,#hud .h-who,#hud .h-pad,#hud .h-pz{opacity:0;transition:opacity .25s;pointer-events:none}#hud.play .h-bug,#hud.play .h-radar,#hud.play .h-who,#hud.play .h-pad,#hud.play .h-pz{opacity:1}#hud.play .h-pad button,#hud.play .h-pz{pointer-events:auto}
@@ -28,7 +28,9 @@
 .h-stats .h-res small{font-size:.42em;color:#fff;letter-spacing:0}
 #hud.set .h-radar{opacity:0!important}
 /* help in the first two matches */
-.h-tip{position:absolute;left:50%;top:calc(var(--st) + 3*var(--u) + max(4px,1*var(--u)));translate:-50% 0;padding:calc(1.4*var(--u)) calc(3.4*var(--u));background:#0a0c10e0;border-left:calc(1.2*var(--u)) solid var(--volt);opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}.h-tip.on{opacity:1;transform:none}.h-tip>div,.h-moves div{display:grid;gap:.12em}
+.h-tip{position:absolute;left:50%;top:calc(var(--st) + 3*var(--u) + max(4px,1*var(--u)));translate:-50% 0;padding:calc(1.4*var(--u)) calc(3.4*var(--u));background:#0a0c10e0;border-left:calc(1.2*var(--u)) solid var(--volt);opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}.h-tip.on{opacity:1;transform:none}
+/* on squarer screens there is no room beside the score, so it goes underneath */
+@media (max-aspect-ratio:7/4) and (min-aspect-ratio:1/1),(min-aspect-ratio:4/7) and (max-aspect-ratio:1/1){.h-tip{top:calc(var(--st) + 3*var(--u) + max(38px,9.5*var(--u)))}}.h-tip>div,.h-moves div{display:grid;gap:.12em}
 .h-tip b,.h-moves b{font-size:max(18px,calc(5.4*var(--u)));line-height:1;font-weight:800}.h-tip span,.h-moves span{font-size:max(14px,calc(3.9*var(--u)));line-height:1.15;font-weight:600;opacity:.9}.h-moves .key{color:var(--volt)}
 .h-moves{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:calc(2.2*var(--u)) calc(4*var(--u))}.h-menu .h-box.wide{width:min(calc(132*var(--u)),94%)}
 /* where the buttons sit: the two passes side by side, kick and fend above them, sprint in the corner */

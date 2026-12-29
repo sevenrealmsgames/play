@@ -3,7 +3,7 @@
    Anything that needs a real player card, badge or face asks for it with <i data-card="id" data-size="in u">, and it is filled in after drawing. */
 (function (root) { 'use strict'; const UA = root.UA = root.UA || {}, D = UA.data, S = UA.save, U = UA.ui = {}, doc = root.document; if (!doc) return;
   const $ = (q, e = U.root) => e.querySelector(q), $$ = (q, e = U.root) => [...e.querySelectorAll(q)], esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), num = n => Math.round(n).toLocaleString('en-GB'), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  const u = () => (UA.stage ? UA.stage.h : root.innerHeight) / 100, still = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches, sound = n => { try { UA.sound && UA.sound.play && UA.sound.play(n); } catch (e) {} }, wait = ms => new Promise(r => setTimeout(r, ms));
+  const u = () => UA.stage ? UA.stage.u : root.innerHeight / 100, still = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches, sound = n => { try { UA.sound && UA.sound.play && UA.sound.play(n); } catch (e) {} }, wait = ms => new Promise(r => setTimeout(r, ms));
   const show3d = (what, ...a) => { try { UA.show && UA.show[what] && UA.show[what](...a); } catch (e) { root.console && console.warn('UA.show.' + what, e); } };
 
   // ---------- pieces used on many screens ----------

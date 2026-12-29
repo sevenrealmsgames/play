@@ -1,4 +1,4 @@
-/* Over the match. Sizes come from --u (one hundredth of the stage's height). */
+/* Over the match. Sizes come from --u (one hundredth of the stage's height, or less on screens squarer than 16:10, so that everything still fits across). */
 #hud{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;color:#fff;--volt:#c8ff2e;--ink:#0a0c10}
 #hud[hidden]{display:none}#hud button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:none;-webkit-tap-highlight-color:transparent}
 #hud .h-bug,#hud .h-radar,#hud .h-who,#hud .h-pad,#hud .h-pz{opacity:0;transition:opacity .25s;pointer-events:none}#hud.play .h-bug,#hud.play .h-radar,#hud.play .h-who,#hud.play .h-pad,#hud.play .h-pz{opacity:1}#hud.play .h-pad button,#hud.play .h-pz{pointer-events:auto}
